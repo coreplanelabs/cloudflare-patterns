@@ -1,0 +1,13 @@
+{
+	"name": "cloudflare-durable-objects-rpc",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "wrangler dev -c wrangler.jsonc -c consumer/wrangler.jsonc",
+		"deploy": "wrangler deploy && wrangler deploy -c consumer/wrangler.jsonc"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20261223.1",
+		"wrangler": "^4.177.0"
+	}
+}

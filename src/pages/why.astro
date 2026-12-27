@@ -1,0 +1,92 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+	title="Why I started Cloudflare Patterns"
+	description="Coding agents made Cloudflare easy to start on. They still walk into the same traps I did. So I'm writing them down."
+	type="article"
+>
+	<article class="wrap post">
+		<a class="back" href="/">Cloudflare Patterns</a>
+		<h1 class="serif">Why I started Cloudflare Patterns</h1>
+		<p class="byline">Boris Tane</p>
+
+		<p>Coding agents changed who builds on Cloudflare.</p>
+		<p>
+			A couple of years ago, getting a Durable Object, a queue and a workflow to talk to each other meant a weekend in the docs.
+			Every product had its own API, its own limits and its own wrangler config. That was the tax. Most people didn't pay it.
+		</p>
+		<p>
+			Now you ask your agent and it writes the whole thing in ten minutes. The tax is gone, and more people than ever are
+			shipping on the Cloudflare Developer Platform. I love it.
+		</p>
+		<p>
+			But I keep seeing the same bugs. An alarm throws, and never fires again. A queue consumer retries the whole batch because
+			one message failed. A promise shared across requests hangs the Worker. A cache works in dev and does nothing on
+			<code>workers.dev</code>. The code looks fine. The tests pass. Then it breaks in production a week later.
+		</p>
+		<p>I know because I wrote most of those bugs myself.</p>
+		<p>
+			I've built exclusively on Cloudflare since 2024, and I led the observability team at Cloudflare for two years.
+			Every trap on this site cost me a bad night, a confusing graph or a bill I didn't expect.
+		</p>
+		<p>
+			So I'm writing them down. Each pattern is a Worker you can deploy, a diagram, and the list of ways it broke for me and
+			what fixed it. Read them, or <a href="/#agents">plug the MCP server into your agent</a> so it reads them before it
+			writes your code.
+		</p>
+		<p>
+			Fell into a trap that isn't here? <a href="https://github.com/coreplanelabs/cloudflare-patterns/blob/main/CONTRIBUTING.md"
+				>Add it</a
+			>. That's the whole point.
+		</p>
+	</article>
+</Base>
+
+<style>
+	.post {
+		max-width: 680px;
+		padding-top: 72px;
+		padding-bottom: 120px;
+	}
+	.back {
+		font-size: 14px;
+		color: var(--ink-3);
+		text-decoration: none;
+	}
+	.back:hover {
+		color: var(--ink);
+	}
+	h1 {
+		margin: 24px 0 16px;
+		font-size: clamp(34px, 4vw, 46px);
+		line-height: 1.1;
+	}
+	.byline {
+		margin: 0 0 40px;
+		font-size: 14px;
+		color: var(--ink-3);
+	}
+	p {
+		font-size: 17px;
+		line-height: 1.7;
+		color: var(--ink-2);
+		margin: 0 0 22px;
+	}
+	p a {
+		color: var(--ink);
+		text-decoration-color: var(--line-strong);
+		text-underline-offset: 3px;
+	}
+	p a:hover {
+		text-decoration-color: var(--ink);
+	}
+	code {
+		font-family: var(--font-mono);
+		font-size: 0.88em;
+		padding: 1px 5px;
+		border-radius: 4px;
+		background: var(--surface);
+	}
+</style>

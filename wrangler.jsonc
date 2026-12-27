@@ -1,0 +1,24 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-patterns-site",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-12-01",
+	"account_id": "d13d7a6ff47871bbd2d66e088ea38a21",
+	"workers_dev": false,
+	"routes": [
+		{ "pattern": "cloudflarepatterns.com", "custom_domain": true },
+		{ "pattern": "cloudflarepatterns.dev", "custom_domain": true },
+		{ "pattern": "cfpatterns.com", "custom_domain": true },
+		{ "pattern": "www.cloudflarepatterns.com", "custom_domain": true },
+		{ "pattern": "www.cloudflarepatterns.dev", "custom_domain": true },
+		{ "pattern": "www.cfpatterns.com", "custom_domain": true }
+	],
+	"services": [{ "binding": "POLYLANE_EVENTS", "service": "nominal-api-cli-telemetry-prod", "entrypoint": "CloudflarePatternsEvents" }],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": "./dist",
+		"html_handling": "drop-trailing-slash",
+		"not_found_handling": "404-page",
+		"run_worker_first": true
+	}
+}

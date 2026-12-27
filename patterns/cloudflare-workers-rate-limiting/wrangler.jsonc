@@ -1,0 +1,13 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-workers-rate-limiting",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"vars": {
+		"ORIGIN_URL": "https://example.com"
+	},
+	"durable_objects": {
+		"bindings": [{ "name": "LIMITERS", "class_name": "TokenBucket" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["TokenBucket"] }]
+}

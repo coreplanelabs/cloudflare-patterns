@@ -1,0 +1,6 @@
+CREATE TABLE users (
+	id TEXT PRIMARY KEY,
+	email TEXT NOT NULL UNIQUE,
+	created_at INTEGER NOT NULL,
+	last_seen_at INTEGER
+);

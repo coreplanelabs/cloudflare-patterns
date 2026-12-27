@@ -1,0 +1,119 @@
+---
+import { Check, Copy, Maximize2, Minimize2, WrapText } from "lucide-static";
+import { iconSvg } from "../lib/icons";
+
+const ICONS = {
+	expand: iconSvg(Maximize2, 13, 2),
+	collapse: iconSvg(Minimize2, 13, 2),
+	wrap: iconSvg(WrapText, 13, 2),
+	copy: iconSvg(Copy, 13, 2),
+	check: iconSvg(Check, 13, 2),
+};
+---
+
+<script type="module" is:inline define:vars={{ ICONS }}>
+	const MAX_COLLAPSED_LINES = 13;
+
+	function button(icon, label) {
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "cb-btn";
+		btn.innerHTML = `${ICONS[icon]}<span class="cb-btn-label">${label}</span>`;
+		return btn;
+	}
+
+	function enhance(pre) {
+		const holder = pre.closest("[data-code-title]");
+		const lang = pre.dataset.language || "text";
+		const title = holder?.dataset.codeTitle || "";
+		const code = (pre.textContent || "").replace(/\n$/, "");
+		const lineCount = code.split("\n").length;
+		const collapsible = holder?.dataset.codeCollapse !== "never" && lineCount > MAX_COLLAPSED_LINES;
+
+		const shell = document.createElement("figure");
+		shell.className = "code-block";
+
+		const header = document.createElement("div");
+		header.className = "cb-header";
+
+		const langEl = document.createElement("span");
+		langEl.className = "cb-lang";
+		langEl.textContent = lang;
+		header.appendChild(langEl);
+
+		const titleEl = document.createElement("span");
+		titleEl.className = "cb-title";
+		if (title) {
+			titleEl.textContent = title;
+			titleEl.title = title;
+		}
+		header.appendChild(titleEl);
+
+		const linesEl = document.createElement("span");
+		linesEl.className = "cb-lines";
+		linesEl.textContent = `${lineCount} ${lineCount === 1 ? "line" : "lines"}`;
+		header.appendChild(linesEl);
+
+		const actions = document.createElement("span");
+		actions.className = "cb-actions";
+
+		const body = document.createElement("div");
+		body.className = "cb-body";
+
+		let expanded = !collapsible;
+		let expandBtn = null;
+		let overlay = null;
+
+		function setExpanded(next) {
+			expanded = next;
+			body.classList.toggle("collapsed", !expanded);
+			if (overlay) overlay.style.display = expanded ? "none" : "";
+			if (expandBtn) {
+				expandBtn.innerHTML = `${ICONS[expanded ? "collapse" : "expand"]}<span class="cb-btn-label">${expanded ? "Collapse" : "Expand"}</span>`;
+			}
+		}
+
+		if (collapsible) {
+			expandBtn = button("expand", "Expand");
+			expandBtn.addEventListener("click", () => setExpanded(!expanded));
+			actions.appendChild(expandBtn);
+		}
+
+		const wrapBtn = button("wrap", "Wrap");
+		wrapBtn.addEventListener("click", () => body.classList.toggle("wrap"));
+		actions.appendChild(wrapBtn);
+
+		const copyBtn = button("copy", "Copy");
+		copyBtn.addEventListener("click", () => {
+			navigator.clipboard.writeText(code);
+			copyBtn.innerHTML = `${ICONS.check}<span class="cb-btn-label">Copied</span>`;
+			setTimeout(() => {
+				copyBtn.innerHTML = `${ICONS.copy}<span class="cb-btn-label">Copy</span>`;
+			}, 1500);
+		});
+		actions.appendChild(copyBtn);
+
+		header.appendChild(actions);
+
+		pre.replaceWith(shell);
+		body.appendChild(pre);
+
+		if (collapsible) {
+			overlay = document.createElement("div");
+			overlay.className = "cb-more";
+			const moreBtn = document.createElement("button");
+			moreBtn.type = "button";
+			const more = lineCount - MAX_COLLAPSED_LINES;
+			moreBtn.innerHTML = `<span>${more} more ${more === 1 ? "line" : "lines"}</span>${ICONS.expand}`;
+			moreBtn.addEventListener("click", () => setExpanded(true));
+			overlay.appendChild(moreBtn);
+			body.appendChild(overlay);
+			setExpanded(false);
+		}
+
+		shell.appendChild(header);
+		shell.appendChild(body);
+	}
+
+	for (const pre of document.querySelectorAll("pre.astro-code")) enhance(pre);
+</script>

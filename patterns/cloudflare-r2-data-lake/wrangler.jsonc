@@ -1,0 +1,14 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-r2-data-lake",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"vars": {
+		"ACCOUNT_ID": "your-account-id",
+		"LAKE_BUCKET": "events-lake",
+		"LAKE_TABLE": "lake.events",
+		"MAX_LAG_MINUTES": "10"
+	},
+	"pipelines": [{ "binding": "EVENTS", "stream": "your-stream-id" }],
+	"triggers": { "crons": ["*/5 * * * *"] }
+}

@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Validate patterns
+        run: bun run check:patterns
+      - name: Typecheck patterns
+        run: bun run typecheck
+      - name: Test
+        run: bun test
+      - name: Check site
+        run: bunx astro check
+      - name: Build site
+        run: bunx astro build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

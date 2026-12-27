@@ -1,0 +1,86 @@
+---
+import { ArrowLeft } from "lucide-static";
+import PatternCard from "../../components/PatternCard.astro";
+import Base from "../../layouts/Base.astro";
+import { iconSvg } from "../../lib/icons";
+import { getPatterns, type PatternEntry } from "../../lib/patterns";
+import { CLOUDFLARE_SERVICES, type Service, SERVICES, type ServiceId, serviceIcon } from "../../lib/services";
+
+export async function getStaticPaths() {
+	const patterns = await getPatterns();
+	return CLOUDFLARE_SERVICES.map((service) => ({
+		params: { service },
+		props: { service, patterns: patterns.filter((p) => p.entry.data.services.includes(service)) },
+	})).filter((path) => path.props.patterns.length > 0);
+}
+
+const { service, patterns } = Astro.props as { service: ServiceId; patterns: PatternEntry[] };
+const info: Service = SERVICES[service];
+const product = info.product ?? info.label;
+---
+
+<Base
+	title={`Cloudflare ${product} examples and patterns · Cloudflare Patterns`}
+	description={`Cloudflare ${product} examples you can deploy: architecture patterns with a diagram, the full code and notes from running them in production.`}
+>
+	<section class="wrap head">
+		<a href="/patterns" class="back"><Fragment set:html={iconSvg(ArrowLeft, 14, 2)} /> All patterns</a>
+		<div class="title">
+			<span class:list={["svc-icon", "big", info.group]} set:html={serviceIcon(service, 40)} />
+			<h1 class="serif">Cloudflare {product} examples</h1>
+		</div>
+		<p class="lede">
+			{patterns.length} {patterns.length === 1 ? "pattern" : "patterns"} built on Cloudflare {product}, each with a diagram and code you can deploy.
+			{info.docs && <Fragment>{" "}<a href={info.docs}>Read the {product} docs</a></Fragment>}
+		</p>
+	</section>
+	<section class="wrap grid">
+		{patterns.map((p) => <PatternCard pattern={p} />)}
+	</section>
+</Base>
+
+<style>
+	.head {
+		padding-top: 40px;
+		padding-bottom: 32px;
+	}
+	.back {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 14px;
+		color: var(--ink-3);
+		text-decoration: none;
+	}
+	.title {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		margin: 28px 0 12px;
+	}
+	.svc-icon.big {
+		width: auto;
+		height: auto;
+		border: none;
+		background: none;
+	}
+	.svc-icon.big :global(img) {
+		width: 40px;
+		height: 40px;
+	}
+	h1 {
+		font-size: clamp(34px, 4.4vw, 52px);
+		line-height: 1.06;
+		margin: 0;
+	}
+	.lede {
+		color: var(--ink-2);
+		font-size: 1.125rem;
+		margin: 0;
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		gap: 20px;
+	}
+</style>
