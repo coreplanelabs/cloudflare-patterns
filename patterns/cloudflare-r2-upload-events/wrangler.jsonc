@@ -1,0 +1,18 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-r2-upload-events",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "uploads" }],
+	"d1_databases": [{ "binding": "DB", "database_name": "uploads-index", "migrations_dir": "migrations" }],
+	"queues": {
+		"consumers": [
+			{
+				"queue": "upload-events",
+				"max_batch_size": 25,
+				"max_retries": 5,
+				"dead_letter_queue": "upload-events-dead-letters"
+			}
+		]
+	}
+}

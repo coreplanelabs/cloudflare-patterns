@@ -1,0 +1,361 @@
+---
+import { Monitor, Moon, Sun, X } from "lucide-static";
+import AgentSetup from "../components/AgentSetup.astro";
+import CodeBlockChrome from "../components/CodeBlockChrome.astro";
+import PolylaneLogo from "../components/PolylaneLogo.astro";
+import { iconSvg } from "../lib/icons";
+import { OG_HEIGHT, OG_WIDTH, ogPathFor } from "../lib/og-path";
+import { REPO_URL } from "../lib/site";
+import { GITHUB_MARK, STARS } from "../lib/stars";
+import "../styles/global.css";
+
+interface Props {
+	title: string;
+	description: string;
+	type?: "website" | "article";
+}
+
+const { title, description, type = "website" } = Astro.props;
+const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, "") || "/", Astro.site);
+const ogImage = new URL(ogPathFor(Astro.url.pathname), Astro.site);
+const themes = [
+	{ value: "system", label: "System theme", icon: Monitor },
+	{ value: "light", label: "Light theme", icon: Sun },
+	{ value: "dark", label: "Dark theme", icon: Moon },
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="preload" href="/fonts/instrument-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:type" content={type} />
+		<meta property="og:site_name" content="Cloudflare Patterns" />
+		<slot name="head" />
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:image:width" content={String(OG_WIDTH)} />
+		<meta property="og:image:height" content={String(OG_HEIGHT)} />
+		<meta property="og:image:alt" content={title} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:image" content={ogImage} />
+		<script is:inline>
+			(() => {
+				const pref = localStorage.getItem("theme") || "system";
+				const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+				document.documentElement.classList.toggle("dark", dark);
+				document.documentElement.dataset.theme = pref;
+			})();
+		</script>
+		<script async src="https://plausible.io/js/pa-dFHX9zt9vNy_V7WRjxhu9.js"></script>
+		<script is:inline>
+			window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+			plausible.init()
+		</script>
+	</head>
+	<body>
+		<header class="site-header">
+			<div class="wrap bar">
+				<a href="/" class="brand" aria-label="Cloudflare Patterns home">
+					<span class="wordmark">Cloudflare Patterns</span>
+				</a>
+
+
+				<nav class="nav">
+					<a href="/patterns">Patterns</a>
+					<a href="/why">Why</a>
+					<button type="button" class="nav-button" data-open-agents>Add to agent</button>
+					<a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>Contribute</a>
+					<a
+						href={REPO_URL}
+						class="star"
+						target="_blank"
+						rel="noopener"
+						aria-label={STARS ? `Star Cloudflare Patterns on GitHub, ${STARS} stars` : "Star Cloudflare Patterns on GitHub"}
+					>
+						<Fragment set:html={GITHUB_MARK} />
+						<span>Star on GitHub</span>
+						{STARS && <span class="count">{STARS}</span>}
+					</a>
+				</nav>
+			</div>
+		</header>
+
+		<main>
+			<slot />
+		</main>
+
+		<dialog class="agents-modal" id="agents-modal" aria-labelledby="agents-modal-title">
+			<div class="modal-head">
+				<div>
+					<h2 id="agents-modal-title" class="serif">Add Cloudflare Patterns to your agent</h2>
+					<p>Your agent searches the patterns and reads their code before it builds on Cloudflare. No account, no key.</p>
+				</div>
+				<button type="button" class="modal-close" data-close-agents aria-label="Close" set:html={iconSvg(X, 16, 1.75)} />
+			</div>
+			<AgentSetup prefix="modal" />
+		</dialog>
+
+		<footer class="site-footer">
+			<div class="wrap foot">
+				<div class="credit">
+					<a href="https://polylane.com" target="_blank" rel="noopener" class="by">By <PolylaneLogo class="polylane-logo" /></a>
+					<span class="disclaimer">Not affiliated with Cloudflare, Inc.</span>
+				</div>
+				<nav class="foot-links" aria-label="Legal">
+					<a href="https://polylane.com/privacy/" target="_blank" rel="noopener">Privacy</a>
+					<a href="https://polylane.com/terms/" target="_blank" rel="noopener">Terms</a>
+					<div class="theme" role="group" aria-label="Theme">
+						{
+							themes.map((t) => (
+								<button type="button" data-theme-value={t.value} aria-label={t.label} title={t.label} aria-pressed="false">
+									<Fragment set:html={iconSvg(t.icon, 14, 1.75)} />
+								</button>
+							))
+						}
+					</div>
+				</nav>
+			</div>
+		</footer>
+		<CodeBlockChrome />
+
+		<script>
+			const modal = document.getElementById("agents-modal") as HTMLDialogElement | null;
+			for (const opener of document.querySelectorAll("[data-open-agents]")) opener.addEventListener("click", () => modal?.showModal());
+			for (const closer of document.querySelectorAll("[data-close-agents]")) closer.addEventListener("click", () => modal?.close());
+			modal?.addEventListener("click", (event) => {
+				if (event.target === modal) modal.close();
+			});
+		</script>
+
+		<script>
+			const root = document.documentElement;
+			const media = matchMedia("(prefers-color-scheme: dark)");
+			const buttons = document.querySelectorAll<HTMLButtonElement>("[data-theme-value]");
+			const apply = (pref: string) => {
+				root.dataset.theme = pref;
+				root.classList.toggle("dark", pref === "dark" || (pref === "system" && media.matches));
+				for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.themeValue === pref));
+			};
+			apply(localStorage.getItem("theme") || "system");
+			for (const b of buttons) {
+				b.addEventListener("click", () => {
+					const pref = b.dataset.themeValue ?? "system";
+					localStorage.setItem("theme", pref);
+					apply(pref);
+				});
+			}
+			media.addEventListener("change", () => apply(localStorage.getItem("theme") || "system"));
+
+		</script>
+	</body>
+</html>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: var(--bg);
+		border-bottom: 1px solid var(--line);
+	}
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: 32px;
+		height: 68px;
+	}
+	.brand {
+		text-decoration: none;
+		flex-shrink: 0;
+	}
+	.wordmark {
+		font-weight: 500;
+		font-size: 15px;
+		letter-spacing: -0.01em;
+		color: var(--ink);
+	}
+	.nav {
+		display: flex;
+		align-items: center;
+		gap: 24px;
+		margin-left: auto;
+		font-size: 14px;
+		flex-shrink: 0;
+	}
+	.nav > a {
+		text-decoration: none;
+		color: var(--ink-2);
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+	}
+	.nav-button {
+		padding: 0;
+		border: none;
+		background: none;
+		font: inherit;
+		color: var(--ink-2);
+		cursor: pointer;
+	}
+	.nav-button:hover {
+		color: var(--ink);
+	}
+	.agents-modal {
+		width: min(760px, calc(100vw - 32px));
+		max-height: calc(100vh - 64px);
+		padding: 24px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--bg);
+		color: var(--ink);
+	}
+	.agents-modal::backdrop {
+		background: rgb(0 0 0 / 0.45);
+	}
+	.modal-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 20px;
+	}
+	.modal-head h2 {
+		margin: 0 0 6px;
+		font-size: 22px;
+		line-height: 1.2;
+	}
+	.modal-head p {
+		margin: 0;
+		font-size: 14px;
+		color: var(--ink-2);
+	}
+	.modal-close {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		flex-shrink: 0;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		background: none;
+		color: var(--ink-2);
+		cursor: pointer;
+	}
+	.modal-close:hover {
+		color: var(--ink);
+		border-color: var(--line-strong);
+	}
+	.nav > a:hover {
+		color: var(--ink);
+	}
+	.nav > a.star {
+		gap: 8px;
+		height: 34px;
+		padding: 0 12px;
+		border: 1px solid var(--line-strong);
+		border-radius: 6px;
+		color: var(--ink);
+		font-weight: 500;
+	}
+	.nav > a.star:hover {
+		border-color: var(--ink-3);
+	}
+	.star .count {
+		margin-left: 2px;
+		padding-left: 10px;
+		border-left: 1px solid var(--line-strong);
+		color: var(--ink-3);
+		font-variant-numeric: tabular-nums;
+	}
+	@media (max-width: 860px) {
+		.nav {
+			display: none;
+		}
+	}
+	.site-footer {
+		margin-top: 160px;
+		border-top: 1px solid var(--line);
+	}
+	.foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 24px;
+		flex-wrap: wrap;
+		padding-top: 32px;
+		padding-bottom: 32px;
+	}
+	.credit {
+		display: inline-flex;
+		align-items: center;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+	.disclaimer {
+		font-size: 13px;
+		color: var(--ink-3);
+	}
+	.by {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+		color: var(--ink-3);
+		text-decoration: none;
+	}
+	.by:hover {
+		color: var(--ink);
+	}
+	.by :global(.polylane-logo) {
+		height: 16px;
+		width: auto;
+		color: var(--ink);
+		--polylane: oklch(79.2% 0.239 144.77);
+	}
+	:global(html.dark) .by :global(.polylane-logo) {
+		--polylane: oklch(84.6% 0.24 145.43);
+	}
+	.foot-links {
+		display: flex;
+		align-items: center;
+		gap: 24px;
+		font-size: 14px;
+	}
+	.foot-links > a {
+		color: var(--ink-3);
+		text-decoration: none;
+	}
+	.foot-links > a:hover {
+		color: var(--ink);
+	}
+	.theme {
+		display: inline-flex;
+		border: 1px solid var(--line);
+	}
+	.theme button {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border: none;
+		background: none;
+		color: var(--ink-3);
+		cursor: pointer;
+	}
+	.theme button:hover {
+		color: var(--ink);
+	}
+	.theme button[aria-pressed="true"] {
+		background: var(--surface);
+		color: var(--ink);
+	}
+</style>

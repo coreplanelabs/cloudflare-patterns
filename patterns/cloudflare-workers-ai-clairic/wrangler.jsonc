@@ -1,0 +1,12 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-workers-ai-clairic",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"ai": { "binding": "AI" },
+	"d1_databases": [{ "binding": "DB", "database_name": "metric-forecasts", "migrations_dir": "migrations" }],
+	"triggers": { "crons": ["5 * * * *"] },
+	"vars": {
+		"AI_GATEWAY_ID": "default"
+	}
+}

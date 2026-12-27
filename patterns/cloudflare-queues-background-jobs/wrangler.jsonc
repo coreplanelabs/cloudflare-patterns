@@ -1,0 +1,22 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-queues-background-jobs",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"vars": {
+		"WEBHOOK_URL": "https://example.com/webhook"
+	},
+	"queues": {
+		"producers": [{ "binding": "JOBS", "queue": "jobs" }],
+		"consumers": [
+			{
+				"queue": "jobs",
+				"max_batch_size": 10,
+				"max_batch_timeout": 5,
+				"max_retries": 5,
+				"max_concurrency": 5,
+				"dead_letter_queue": "jobs-dead-letters"
+			}
+		]
+	}
+}

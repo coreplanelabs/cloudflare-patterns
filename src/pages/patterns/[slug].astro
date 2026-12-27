@@ -1,0 +1,306 @@
+---
+import { Code } from "astro:components";
+import { render } from "astro:content";
+import { ArrowLeft, ArrowUpRight, Check, Copy } from "lucide-static";
+import PatternCanvas from "../../components/canvas/PatternCanvas.vue";
+import Diagram from "../../components/Diagram.astro";
+import Base from "../../layouts/Base.astro";
+import { patternPrompt } from "../../lib/agents";
+import { iconSvg } from "../../lib/icons";
+import { degitCommand, getPatterns, type PatternEntry, patternFiles } from "../../lib/patterns";
+import { productName, SERVICES, serviceIcon } from "../../lib/services";
+import { deployUrl, editUrl, MCP_URL, patternSourceUrl, SITE_URL } from "../../lib/site";
+
+export async function getStaticPaths() {
+	const patterns = await getPatterns();
+	return patterns.map((pattern) => ({ params: { slug: pattern.entry.id }, props: { pattern } }));
+}
+
+const { pattern } = Astro.props as { pattern: PatternEntry };
+const { entry } = pattern;
+const { title, description, services, authors, tags, diagram, added } = entry.data;
+const jsonLd = JSON.stringify({
+	"@context": "https://schema.org",
+	"@type": "TechArticle",
+	headline: title,
+	description,
+	datePublished: added.toISOString().slice(0, 10),
+	author: authors.map((a) => ({ "@type": "Person", name: a.name, url: `https://github.com/${a.github}` })),
+	keywords: [...services.map((id) => productName(id)), ...tags].join(", "),
+	about: services.map((id) => ({ "@type": "SoftwareApplication", name: productName(id) })),
+	mainEntityOfPage: new URL(`/patterns/${entry.id}`, Astro.site).toString(),
+});
+const { Content } = await render(entry);
+
+const files = patternFiles(entry.id);
+const degit = degitCommand(entry.id);
+const prompt = patternPrompt({ slug: entry.id, title, url: `${SITE_URL}/patterns/${entry.id}`, mcpUrl: MCP_URL });
+---
+
+<Base title={`${title} · Cloudflare Patterns`} description={description} type="article">
+	<script slot="head" type="application/ld+json" set:html={jsonLd} />
+	<article>
+		<header class="wrap head">
+			<a href="/patterns" class="back"><Fragment set:html={iconSvg(ArrowLeft, 14, 2)} /> All patterns</a>
+			<h1 class="serif">{title}</h1>
+			<p class="lede">{description}</p>
+			<div class="services">
+				{
+					services.map((s) => (
+						<a class="service" href={`/services/${s}`}>
+							<span class="logo" set:html={serviceIcon(s, 20)} />
+							{productName(s)}
+						</a>
+					))
+				}
+			</div>
+		</header>
+
+		<section class="wrap canvas-wrap">
+			<PatternCanvas client:only="vue" diagram={diagram} slug={entry.id} title={title}>
+				<div slot="fallback" class="cv-frame fallback dots">
+					<Diagram diagram={diagram} title={title} />
+				</div>
+			</PatternCanvas>
+		</section>
+
+		<div class="wrap layout">
+			<div class="prose">
+				<Content />
+
+				<h2 id="run-it-locally">Run it locally</h2>
+				<div data-code-title="Terminal" data-code-collapse="never">
+					<Code code={`${degit}\ncd ${entry.id}\nnpm install\nnpx wrangler dev`} lang="sh" themes={{ light: "github-light", dark: "vesper" }} defaultColor={false} />
+				</div>
+
+				<h2 id="code">The code</h2>
+				<p>Everything you need to deploy it: the Worker, its migrations and its Wrangler config.</p>
+				{
+					files.map((f) => (
+						<div data-code-title={f.name}>
+							<Code code={f.code} lang={f.lang} themes={{ light: "github-light", dark: "vesper" }} defaultColor={false} />
+						</div>
+					))
+				}
+			</div>
+
+			<aside class="side">
+				<div class="side-card">
+					<a class="button primary deploy" href={deployUrl(entry.id)}>
+						Deploy to Cloudflare
+					</a>
+					<button type="button" class="button copy-prompt" data-prompt={prompt}>
+						<span class="copy-icon" set:html={iconSvg(Copy, 14, 1.75)} />
+						<span class="check-icon" hidden set:html={iconSvg(Check, 14, 1.75)} />
+						<span class="copy-label">Copy prompt</span>
+					</button>
+					<a class="button" href={patternSourceUrl(entry.id)}>
+						View source <Fragment set:html={iconSvg(ArrowUpRight, 14, 1.75)} />
+					</a>
+				</div>
+
+				<div class="side-block">
+					<p class="side-title">Written by</p>
+					<ul class="authors">
+						{
+							authors.map((a) => (
+								<li>
+									<img src={`https://github.com/${a.github}.png?size=64`} alt="" width="24" height="24" loading="lazy" />
+									<a href={`https://github.com/${a.github}`}>{a.name}</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+
+				<a class="edit" href={editUrl(entry.id)}>Suggest an edit</a>
+			</aside>
+		</div>
+	</article>
+</Base>
+
+<script>
+	for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-prompt")) {
+		button.addEventListener("click", async () => {
+			await navigator.clipboard.writeText(button.dataset.prompt ?? "");
+			const copy = button.querySelector<HTMLElement>(".copy-icon");
+			const check = button.querySelector<HTMLElement>(".check-icon");
+			const label = button.querySelector<HTMLElement>(".copy-label");
+			if (!copy || !check || !label) return;
+			copy.hidden = true;
+			check.hidden = false;
+			label.textContent = "Copied";
+			setTimeout(() => {
+				copy.hidden = false;
+				check.hidden = true;
+				label.textContent = "Copy prompt";
+			}, 1600);
+		});
+	}
+</script>
+
+<style>
+	.head {
+		padding-top: 48px;
+		padding-bottom: 40px;
+	}
+	.back {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 14px;
+		color: var(--ink-3);
+		text-decoration: none;
+		margin-bottom: 40px;
+	}
+	.back:hover {
+		color: var(--ink);
+	}
+	h1 {
+		font-size: clamp(34px, 4.2vw, 52px);
+		line-height: 1.08;
+		text-wrap: balance;
+		margin: 0 0 18px;
+		max-width: 880px;
+	}
+	.lede {
+		font-size: 18px;
+		line-height: 1.55;
+		color: var(--ink-2);
+		margin: 0 0 28px;
+		max-width: 720px;
+	}
+	.services {
+		display: flex;
+		gap: 24px;
+		flex-wrap: wrap;
+	}
+	.service {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+		text-decoration: none;
+		color: var(--ink-2);
+	}
+	.service:hover {
+		color: var(--ink);
+	}
+	.logo {
+		display: grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		color: var(--ink-3);
+	}
+	.logo :global(img) {
+		display: block;
+	}
+	.canvas-wrap {
+		margin-bottom: 72px;
+	}
+	.fallback {
+		display: flex;
+		align-items: center;
+		padding: 40px;
+	}
+	.fallback :global(svg) {
+		max-height: 380px;
+	}
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 260px;
+		gap: 80px;
+		align-items: start;
+	}
+	@media (max-width: 960px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 48px;
+		}
+		.side {
+			position: static !important;
+			order: -1;
+		}
+	}
+	.prose {
+		max-width: 700px;
+		font-size: 17px;
+		line-height: 1.75;
+		color: var(--ink);
+	}
+	.prose :global(h2) {
+		font-weight: 500;
+		font-size: 24px;
+		line-height: 1.25;
+		letter-spacing: -0.02em;
+		margin: 64px 0 16px;
+		scroll-margin-top: 92px;
+	}
+	.prose :global(h2:first-child) {
+		margin-top: 0;
+	}
+	.prose :global(li) {
+		margin: 6px 0;
+	}
+	.prose :global(li::marker) {
+		color: var(--ink-3);
+	}
+	.prose :global(strong) {
+		font-weight: 600;
+	}
+	.side {
+		position: sticky;
+		top: 92px;
+		display: flex;
+		flex-direction: column;
+		gap: 32px;
+		font-size: 14px;
+	}
+	.side-card {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.side-card .button {
+		justify-content: center;
+	}
+	.copy-prompt {
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.copy-prompt [hidden] {
+		display: none;
+	}
+	.copy-prompt span {
+		display: inline-flex;
+	}
+	.side-title {
+		margin: 0 0 10px;
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--ink);
+	}
+	.authors {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.authors li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.authors img {
+		border-radius: 50%;
+	}
+	.authors a {
+		text-decoration: none;
+	}
+	.edit {
+		font-size: 13px;
+		color: var(--ink-3);
+	}
+</style>

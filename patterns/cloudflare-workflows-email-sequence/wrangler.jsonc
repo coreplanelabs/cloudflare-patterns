@@ -1,0 +1,11 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-workflows-email-sequence",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"vars": {
+		"EMAIL_API_URL": "https://example.com/send"
+	},
+	"d1_databases": [{ "binding": "DB", "database_name": "onboarding", "migrations_dir": "migrations" }],
+	"workflows": [{ "name": "onboarding", "binding": "ONBOARDING", "class_name": "Onboarding" }]
+}

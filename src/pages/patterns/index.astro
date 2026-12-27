@@ -1,0 +1,332 @@
+---
+import { Search } from "lucide-static";
+import PatternCard from "../../components/PatternCard.astro";
+import Base from "../../layouts/Base.astro";
+import { iconSvg } from "../../lib/icons";
+import { getPatterns } from "../../lib/patterns";
+import { CLOUDFLARE_SERVICES, serviceIcon, shortProductName } from "../../lib/services";
+import { REPO_URL } from "../../lib/site";
+
+const patterns = await getPatterns();
+const used = CLOUDFLARE_SERVICES.map((s) => ({
+	id: s,
+	count: patterns.filter((p) => p.entry.data.services.includes(s)).length,
+})).filter((s) => s.count > 0);
+---
+
+<Base
+	title="All Cloudflare patterns: Workers, Durable Objects, Queues, Workflows and more"
+	description="Every pattern for the Cloudflare Developer Platform, by product: Workers, Durable Objects, Queues, Workflows, D1, R2, KV, Vectorize and Containers."
+>
+	<section id="catalog" class="wrap catalog page">
+		<aside class="services" aria-label="Filter by service">
+			<p class="side-title">Services</p>
+			<button type="button" class="svc" data-filter="" aria-pressed="true">
+				<span class="svc-name">Everything</span>
+				<span class="svc-count">{patterns.length}</span>
+			</button>
+			{
+				used.map((s) => (
+					<button type="button" class="svc" data-filter={s.id} aria-pressed="false">
+						<span class="svc-logo" set:html={serviceIcon(s.id, 20)} />
+						<span class="svc-name">{shortProductName(s.id)}</span>
+						<span class="svc-count">{s.count}</span>
+					</button>
+				))
+			}
+		</aside>
+
+		<div class="results">
+			<div class="results-head">
+				<h1 class="serif" id="results-title">All patterns</h1>
+				<span class="results-count" id="results-count">{patterns.length} patterns</span>
+			</div>
+			<form class="find" role="search" action="/patterns" method="get">
+				<Fragment set:html={iconSvg(Search, 15, 2)} />
+				<input id="site-search" type="search" name="q" placeholder="Search patterns" autocomplete="off" aria-label="Search patterns" />
+				<kbd>/</kbd>
+			</form>
+			<div class="grid">
+				{patterns.map((p) => <PatternCard pattern={p} />)}
+			</div>
+			<nav class="pager" id="pager" aria-label="Pages" hidden></nav>
+			<div class="empty" id="empty" hidden>
+				<p class="serif">Nothing matches that yet.</p>
+				<p>
+					Know how to build it? <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>Write the pattern</a>, or
+					<a href={`${REPO_URL}/issues/new?template=pattern-request.yml`}>ask for it</a>.
+				</p>
+			</div>
+		</div>
+	</section>
+
+</Base>
+
+<script>
+	const input = document.getElementById("site-search") as HTMLInputElement | null;
+	const buttons = [...document.querySelectorAll<HTMLButtonElement>(".svc")];
+	const cards = [...document.querySelectorAll<HTMLElement>(".grid > [data-services]")];
+	const title = document.getElementById("results-title");
+	const count = document.getElementById("results-count");
+	const empty = document.getElementById("empty");
+	const params = new URLSearchParams(location.search);
+	let service = params.get("service") ?? "";
+	let page = Math.max(1, Number(params.get("page")) || 1);
+	const PER_PAGE = 12;
+	const pager = document.getElementById("pager");
+
+	function renderPager(pages: number) {
+		if (!pager) return;
+		pager.hidden = pages <= 1;
+		pager.replaceChildren();
+		const go = (to: number, label: string, current = false, disabled = false) => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = label;
+			button.disabled = disabled;
+			if (current) button.setAttribute("aria-current", "page");
+			button.addEventListener("click", () => {
+				page = to;
+				apply();
+				document.getElementById("catalog")?.scrollIntoView();
+			});
+			pager.append(button);
+		};
+		go(page - 1, "Previous", false, page === 1);
+		for (let i = 1; i <= pages; i++) go(i, String(i), i === page);
+		go(page + 1, "Next", false, page === pages);
+	}
+
+	const apply = () => {
+		const terms = (input?.value ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+		const matches = cards.filter((card) => {
+			const inService = !service || (card.dataset.services ?? "").split(" ").includes(service);
+			const hay = card.dataset.search ?? "";
+			return inService && terms.every((t) => hay.includes(t));
+		});
+		const shown = matches.length;
+		const pages = Math.max(1, Math.ceil(shown / PER_PAGE));
+		page = Math.min(page, pages);
+		const onPage = new Set(matches.slice((page - 1) * PER_PAGE, page * PER_PAGE));
+		for (const card of cards) card.hidden = !onPage.has(card);
+		renderPager(pages);
+		for (const b of buttons) b.setAttribute("aria-pressed", String((b.dataset.filter ?? "") === service));
+		const active = buttons.find((b) => (b.dataset.filter ?? "") === service);
+		const name = service ? active?.querySelector(".svc-name")?.textContent : "";
+		if (title) title.textContent = terms.length ? `Results for “${input?.value.trim()}”` : name ? `${name} patterns` : "All patterns";
+		if (count) count.textContent = `${shown} ${shown === 1 ? "pattern" : "patterns"}`;
+		if (empty) empty.hidden = shown > 0;
+
+		const url = new URL(location.href);
+		input?.value.trim() ? url.searchParams.set("q", input.value.trim()) : url.searchParams.delete("q");
+		service ? url.searchParams.set("service", service) : url.searchParams.delete("service");
+		page > 1 ? url.searchParams.set("page", String(page)) : url.searchParams.delete("page");
+		history.replaceState(null, "", url);
+	};
+
+	for (const b of buttons) {
+		b.addEventListener("click", () => {
+			service = b.dataset.filter ?? "";
+			page = 1;
+			apply();
+		});
+	}
+	input?.closest("form")?.addEventListener("submit", (event) => {
+		event.preventDefault();
+	});
+	document.addEventListener("keydown", (event) => {
+		const target = event.target as HTMLElement;
+		if (event.key !== "/" || target.closest("input, textarea, [contenteditable]")) return;
+		event.preventDefault();
+		input?.focus();
+	});
+	input?.addEventListener("input", () => {
+		page = 1;
+		apply();
+	});
+	if (input && params.get("q")) input.value = params.get("q") ?? "";
+	apply();
+</script>
+
+<style>
+	.page {
+		padding-top: 56px;
+	}
+	.catalog {
+		display: grid;
+		grid-template-columns: 200px minmax(0, 1fr);
+		gap: 56px;
+		align-items: start;
+		scroll-margin-top: 92px;
+	}
+	@media (max-width: 860px) {
+		.catalog {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 32px;
+		}
+		.services {
+			position: static !important;
+			flex-direction: row !important;
+			flex-wrap: wrap;
+		}
+		.side-title {
+			width: 100%;
+		}
+	}
+	.services {
+		position: sticky;
+		top: 92px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.side-title {
+		margin: 0 0 12px 10px;
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--ink);
+	}
+	.svc {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		height: 36px;
+		padding: 0 10px;
+		border: none;
+		border-radius: 6px;
+		background: none;
+		font: inherit;
+		font-size: 14px;
+		color: var(--ink-2);
+		text-align: left;
+		cursor: pointer;
+	}
+	.svc:hover {
+		color: var(--ink);
+	}
+	.svc[aria-pressed="true"] {
+		color: var(--ink);
+		background: var(--surface);
+	}
+	.svc-logo {
+		display: grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		color: var(--ink-3);
+	}
+	.svc-logo :global(img) {
+		display: block;
+	}
+	.svc-name {
+		flex: 1;
+	}
+	.svc-count {
+		font-size: 13px;
+		color: var(--ink-3);
+		font-variant-numeric: tabular-nums;
+	}
+	.results-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 24px;
+	}
+	.results-head h1 {
+		margin: 0;
+		font-size: 28px;
+		line-height: 1.15;
+	}
+	.results-count {
+		font-size: 14px;
+		color: var(--ink-3);
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		gap: 24px;
+	}
+	.empty {
+		padding: 64px 24px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		text-align: center;
+		color: var(--ink-2);
+	}
+	.empty .serif {
+		font-size: 24px;
+		margin: 0 0 6px;
+	}
+	.find {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		height: 40px;
+		margin-bottom: 24px;
+		padding: 0 8px 0 12px;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		background: var(--card);
+		color: var(--ink-3);
+		transition: border-color 180ms ease;
+	}
+	.find:focus-within {
+		border-color: var(--ink-3);
+	}
+	.find input {
+		flex: 1;
+		min-width: 0;
+		border: none;
+		background: none;
+		outline: none;
+		font: inherit;
+		font-size: 14px;
+		color: var(--ink);
+	}
+	.find input::placeholder {
+		color: var(--ink-3);
+	}
+	.find input::-webkit-search-cancel-button {
+		display: none;
+	}
+	.find kbd {
+		font-family: var(--font-mono);
+		font-size: 11px;
+		padding: 0 6px;
+		border: 1px solid var(--line);
+		border-radius: 4px;
+		color: var(--ink-3);
+	}
+	.pager {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 40px;
+	}
+	.pager :global(button) {
+		min-width: 36px;
+		height: 36px;
+		padding: 0 12px;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		background: none;
+		font: inherit;
+		font-size: 14px;
+		color: var(--ink-2);
+		cursor: pointer;
+	}
+	.pager :global(button:hover:not(:disabled)) {
+		color: var(--ink);
+		border-color: var(--line-strong);
+	}
+	.pager :global(button[aria-current="page"]) {
+		color: var(--ink);
+		background: var(--surface);
+		border-color: var(--line-strong);
+	}
+	.pager :global(button:disabled) {
+		opacity: 0.4;
+		cursor: default;
+	}
+</style>

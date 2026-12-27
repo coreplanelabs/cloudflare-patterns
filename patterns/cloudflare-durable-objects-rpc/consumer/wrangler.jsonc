@@ -1,0 +1,10 @@
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-durable-objects-rpc-consumer",
+	"main": "../src/consumer.ts",
+	"compatibility_date": "2026-12-01",
+	"durable_objects": {
+		"bindings": [{ "name": "LEDGERS", "class_name": "Ledger", "script_name": "cloudflare-durable-objects-rpc" }]
+	},
+	"services": [{ "binding": "LEDGER", "service": "cloudflare-durable-objects-rpc", "entrypoint": "LedgerService" }]
+}

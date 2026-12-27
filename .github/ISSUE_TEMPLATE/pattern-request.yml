@@ -1,0 +1,16 @@
+name: Pattern request
+description: Ask for a pattern you would like to see
+labels: [pattern-request]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to build?
+      description: The problem, not the solution. For example, "fan out one webhook to 50 tenants without one slow tenant blocking the rest".
+    validations:
+      required: true
+  - type: input
+    id: services
+    attributes:
+      label: Which Cloudflare services do you expect it to use?
+      placeholder: Workers, Queues, D1
