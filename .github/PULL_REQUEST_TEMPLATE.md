@@ -6,6 +6,6 @@
 
 - [ ] `bun run check` passes locally
 - [ ] I deployed it with `npx wrangler deploy` and it works
-- [ ] "Pitfalls" lists problems I have hit or tested, not guesses
+- [ ] "Common pitfalls" lists problems I have hit or tested, not guesses
 - [ ] No account ids, resource ids, secrets or real URLs in `wrangler.jsonc`
 - [ ] I am listed in `authors` with my GitHub username

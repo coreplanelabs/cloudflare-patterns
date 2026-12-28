@@ -1,6 +1,6 @@
 # Cloudflare Patterns
 
-Open-source architecture patterns for Cloudflare. Each pattern is a diagram, a Worker you can deploy, and its pitfalls in production.
+Open-source architecture patterns for Cloudflare. Each pattern is a diagram, a Worker you can deploy, and its common pitfalls in production.
 
 | Pattern | Services |
 | --- | --- |

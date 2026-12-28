@@ -68,11 +68,11 @@ The demo points at the US National Weather Service API, which needs no key and p
 
 Dynamic Workers need the Workers Paid plan.
 
-## Pitfalls
+## Common pitfalls
 
 **The model's code can see the runtime unless you hide it.** `DynamicWorkerExecutor` loads every sandbox with `nodejs_compat`, which puts `globalThis.Cloudflare` and `process.getBuiltinModule()` within reach of whatever the model writes. `globalOutbound: null` blocks the network, not those. `SANDBOX_PRELUDE` runs before the model's code and removes them. Run the last command in Deploy with and without it to see the difference.
 
-**Reading a whole response can take the server down.** If the host reads every relayed response in full, one big answer is enough to push the isolate past its 128 MB limit and reset it. In our admin server it took a query with `LIMIT 200000`. `readBounded()` stops at 4 MB and tells the model to narrow the request: a lower limit, a shorter time range, fewer fields.
+**Reading a whole response can take the server down.** If the host reads every relayed response in full, one big answer is enough to push the isolate past its 128 MB limit and reset it. A query with `LIMIT 200000` is enough. `readBounded()` stops at 4 MB and tells the model to narrow the request: a lower limit, a shorter time range, fewer fields.
 
 **Only the error message reaches the model.** `@cloudflare/codemode` passes `error.message` across the sandbox boundary and nothing else, so anything you attach to the error, like a status or a hint, is lost. Put it all in the message: the route, the status, and what to send instead.
 

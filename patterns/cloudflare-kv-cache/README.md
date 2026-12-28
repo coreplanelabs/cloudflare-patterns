@@ -44,7 +44,7 @@ If D1 throws, you get `503` with `retry-after`, not `404`. A lookup that failed 
 
 `PUT /products/<id>` writes D1, then `env.CACHE.put()`, then drops the memory entry and calls `caches.default.delete()`. That delete only clears the data centre that ran the write. Everywhere else serves its copy until the TTLs run out: 30 seconds in memory, 60 in the Cache API, 60 in KV's cache. A change takes a little over two minutes to reach everyone.
 
-## Pitfalls
+## Common pitfalls
 
 **The Cache API does nothing on `workers.dev`.** `caches.default` only stores responses on a custom domain. On `workers.dev`, `put()` succeeds and `match()` never finds anything, so every read goes straight to KV and nothing tells you. Test the edge layer on a custom domain.
 
@@ -52,7 +52,7 @@ If D1 throws, you get `503` with `retry-after`, not `404`. A lookup that failed 
 
 **Don't cache a "no" in KV.** If you write a refusal to KV like any other value, it keeps refusing after the condition behind it clears, until someone deletes the key by hand. Keep negative answers in memory and the Cache API, which expire on their own.
 
-**Answering `401` during an outage loses data.** If the token lookup throws because the database is down and the Worker answers `401`, clients that treat `401` as final drop their data. OpenTelemetry exporters do exactly that, and they'd have retried a `503`. We lost batches this way in the ingest service this pattern comes from. Answer `503` when the lookup fails, and keep `401` and `404` for a real miss.
+**Answering `401` during an outage loses data.** If the token lookup throws because the database is down and the Worker answers `401`, clients that treat `401` as final drop their data. OpenTelemetry exporters do exactly that, and they'd have retried a `503`. Answer `503` when the lookup fails, and keep `401` and `404` for a real miss.
 
 ## Deploy
 

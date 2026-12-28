@@ -36,7 +36,7 @@ The object can be evicted at any moment, so nothing lives in class fields:
 - The last 50 messages live in SQLite (`ctx.storage.sql`), and new connections get them as history.
 - `ctx.setWebSocketAutoResponse()` answers `ping` with `pong` without waking the object. Keep-alives are free.
 
-## Pitfalls
+## Common pitfalls
 
 **A room is one thread.** A Durable Object handles one event at a time, so a room with thousands of chatty clients hits the limit of a single object, and adding servers won't help. Shard hot rooms, or fan the broadcast out through a tree of objects.
 

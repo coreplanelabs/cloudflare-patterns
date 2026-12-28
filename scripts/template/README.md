@@ -23,9 +23,9 @@ Start with a real example: who needs this and what they are building. "You run a
 
 Walk through the diagram from left to right. Name each binding and say what it does.
 
-## Pitfalls
+## Common pitfalls
 
-**Start each pitfall with a bold one-line summary.** Then say what happens, how you notice and what to do, in the present tense. Write the ones you have hit or tested, not the ones you have imagined.
+**Start each pitfall with a bold one-line summary.** Then say what happens, how you notice and what to do, in the present tense. Write it as a fact about the platform, not a story about your team. Only include the ones you have hit or tested.
 
 ## Deploy
 

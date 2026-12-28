@@ -43,7 +43,7 @@ When the Durable Object restarts, the container can keep running but its inactiv
 
 `container/server.mjs` is a tiny Node server that echoes its instance id. Swap in your app and keep it listening on `PORT`.
 
-## Pitfalls
+## Common pitfalls
 
 **Streaming a request body to the container closes the connection.** If you pass `request.body` as a stream over RPC to the object and on into the container, the container connection drops. Read the body into an `ArrayBuffer` first. The 10 MiB cap in the Worker keeps that from costing you much memory.
 
@@ -51,9 +51,9 @@ When the Durable Object restarts, the container can keep running but its inactiv
 
 **You can't change the scheduling policy later.** A container app keeps the policy it was created with. Moving to `durable_object` means a new class name, a new container name and a hard cutover from the old one, so pick it up front.
 
-**Exit code 137 means out of memory.** We saw it 27 to 57 times a day before we noticed. The work inside the container had no bound and the instance was too small. A bigger instance type and bounded batches inside the container stop it.
+**Exit code 137 means out of memory.** Usually the work inside the container has no bound, or the instance is too small for it. Bound the batches inside the container and size the instance type for the largest one.
 
-**Some upstream firewalls block Workers but not containers.** One API we call blocks the IP range Workers send from, but lets the container's traffic through. Routing those calls through a small proxy in a container works, and it's one of the more common reasons to run a container at all.
+**Some upstream firewalls block Workers but not containers.** A few APIs block the IP range Workers send from but let a container's traffic through. Routing those calls through a small proxy in a container works, and it's one of the more common reasons to run a container at all.
 
 ## Deploy
 

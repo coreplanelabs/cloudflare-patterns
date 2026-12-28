@@ -44,9 +44,9 @@ The object:
 
 The `Dockerfile` is Python plus the `sandbox-shim` helper that `Files` needs. Install whatever the code may import in the image. With no internet, `pip install` at run time won't work, and that's the point.
 
-## Pitfalls
+## Common pitfalls
 
-**A command can outlive its timeout by minutes.** A frozen container holds `exec()` open long after `timeout` should have killed the command. I've seen 15 second probes come back after 223 to 760 seconds. Put the deadline on the Worker side, with an `AbortSignal` on `exec()`. If it fires, assume the container is broken: destroy it and tell the caller.
+**A command can outlive its timeout by minutes.** A frozen container holds `exec()` open long after `timeout` should have killed the command. A 15 second command can come back after several minutes. Put the deadline on the Worker side, with an `AbortSignal` on `exec()`. If it fires, assume the container is broken: destroy it and tell the caller.
 
 **`timeout -k` behind a shell never sends its SIGKILL.** If you wrap the command in `bash -c`, `timeout` signals the group, bash dies, and `timeout` exits because its direct child is gone. A grandchild that ignores SIGTERM keeps its CPU and memory into the next run. Run `timeout` directly, with no shell in between, so it waits on the process that matters.
 

@@ -53,7 +53,7 @@ A hit is cached. A miss is not, so a hostname that goes live is served at once i
 
 Requests under `/.well-known/acme-challenge/` and `/.well-known/pki-validation/` pass straight through with `fetch(request)`. The Cloudflare docs warn that a `*/*` Worker can swallow the certificate validation requests otherwise.
 
-## Pitfalls
+## Common pitfalls
 
 **The hostname can disappear from Cloudflare while your database still has it.** Your row points at an id, `GET /custom_hostnames/{id}` returns 404, and the customer's domain stops working while your UI still says it's connected. There are two sources of truth here and nothing keeps them in step. The `GET` route reports `missing` when it sees that 404, and a `POST` for the same hostname creates it again and stores the new id, so fixing it is one click for the customer instead of a support ticket.
 
@@ -61,11 +61,11 @@ Requests under `/.well-known/acme-challenge/` and `/.well-known/pki-validation/`
 
 **Two tenants will try to claim the same hostname.** Cloudflare returns 409 if the hostname is already on the zone. Check your own table first (`hostname` is the primary key) and return a 409 that says another tenant has it. Also refuse hostnames on your own domain. The docs say a custom hostname can't match the zone name, and no customer should be able to claim `customers.example.com`.
 
-**Every hostname costs money, so cap them.** Cloudflare for SaaS includes 100 hostnames and bills each one after that. Without a cap, one script can register a thousand domains on your bill. Polystatus allows five per page, and this example returns 409 at five.
+**Every hostname costs money, so cap them.** Cloudflare for SaaS includes 100 hostnames and bills each one after that. Without a cap, one script can register a thousand domains on your bill. This example returns 409 at five per tenant.
 
 **A removed domain keeps serving for a few minutes.** `DELETE` clears the cache in the location that handled it and in that one isolate. Everywhere else keeps its `caches.default` entry for up to 5 minutes, plus up to 60 seconds in memory. That's the price of not hitting D1 on every request. If a tenant has to vanish instantly, lower the TTLs.
 
-**Deploy the code before the migration and every custom domain goes down.** The lookup query reads the hostnames table, so if the table isn't there yet, every customer host returns an error. When Polystatus moved hostnames into their own table, the PR came with a warning for exactly this reason. Run `wrangler d1 migrations apply` before you deploy, every time.
+**Deploy the code before the migration and every custom domain goes down.** The lookup query reads the hostnames table, so if the table isn't there yet, every customer host returns an error. Run `wrangler d1 migrations apply` before you deploy, every time.
 
 ## Deploy
 

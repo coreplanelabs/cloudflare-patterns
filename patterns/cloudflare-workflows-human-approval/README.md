@@ -55,9 +55,9 @@ Every outbound call sends an `idempotency-key` built from the instance id and th
 
 Every engine call from the Worker (`create()`, `get()`, `status()`, `sendEvent()`) races a 10 second timeout. A timeout means "unknown", not "failed". You get a `503` telling you to check the status before you retry. A finished instance answers `409`.
 
-## Pitfalls
+## Common pitfalls
 
-**Renaming steps reruns their side effects.** Workflows match saved results by step name, and a waiting instance resumes on whatever code is deployed now. Rename a step and parked instances see it as new, so it runs again. We shipped a rename like that once. Keep step names stable while old instances can still be waiting, and if the sequence has to change, put a version in the names or let the old ones finish.
+**Renaming steps reruns their side effects.** Workflows match saved results by step name, and a waiting instance resumes on whatever code is deployed now. Rename a step and parked instances see it as new, so it runs again. Keep step names stable while old instances can still be waiting, and if the sequence has to change, put a version in the names or let the old ones finish.
 
 **Loops eat into the step limit.** Every pass of a loop adds steps, and a long-lived instance that loops without a bound eventually hits the default cap and dies. Bound your loops, the way the three reminders are bounded here. If an instance really has to loop for days, raise `limits.steps` in `wrangler.jsonc` and end it well before the cap.
 

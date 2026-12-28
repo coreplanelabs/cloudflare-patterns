@@ -49,13 +49,13 @@ The call goes through AI Gateway (`gateway: { id: "default" }`), so every decisi
 
 The Worker trusts the answer only when it passes every check and its confidence is at least 0.7. Anything else becomes `queue`, the route where a person looks at it. A failed call, a timeout or a malformed answer also become `queue`, and the response says why in `decidedBy`.
 
-## Pitfalls
+## Common pitfalls
 
-**Clef sometimes answers a question you didn't ask.** It can come back with a served model you didn't request, a choice that isn't one of your keys, or a confidence of `NaN`. It's rare, but a router that acts on it sends a ticket nowhere. Check the `model` field, the choice, the confidence and every probability, and treat anything off as no answer. We throw rather than guess.
+**Clef sometimes answers a question you didn't ask.** It can come back with a served model you didn't request, a choice that isn't one of your keys, or a confidence of `NaN`. It's rare, but a router that acts on it sends a ticket nowhere. Check the `model` field, the choice, the confidence and every probability, and treat anything off as no answer. This Worker throws rather than guesses.
 
 **"None of these" is where clef-flash is weakest.** On Cloudflare's own benchmarks it beats older decision models on closed-set intent, and falls well behind when the right answer is to abstain (CLINC150 with out-of-scope: 66.8 against 89.3). So an `other` option gets picked badly. Don't let `other` or a low-confidence answer do anything: send it to the safe default, which here is a person.
 
-**A threshold tuned on one model is wrong for the next.** We had a 0.8 cut tuned on another decision model. clef-flash almost never reaches 0.8, so when it replaced the old one nearly every call fell through to a second, more expensive model. Retune the cut from real answers whenever you change models, and log the confidence so you can.
+**A threshold tuned on one model is wrong for the next.** A 0.8 cut tuned on an older decision model is a good example: clef-flash almost never reaches 0.8, so after the switch nearly every call falls through to a second, more expensive model. Retune the cut from real answers whenever you change models, and log the confidence so you can.
 
 **Long tickets don't fit.** clef-flash has a 24,576-token window, and a pasted log blows past it with `Request requires N tokens; the maximum is M`. Match that message and retry on `@cf/cloudflare/clef-2`, which has 65,536. Cap the body as well, so even clef-2 has a limit you chose.
 

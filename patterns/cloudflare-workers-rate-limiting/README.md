@@ -33,7 +33,7 @@ The object is a token bucket: 60 tokens, refilled at 1 per second. Each request 
 
 The bucket lives in memory and is written with `ctx.storage.put()` on every request. The constructor reloads it inside `blockConcurrencyWhile()`, so an evicted object picks up where it left off.
 
-## Pitfalls
+## Common pitfalls
 
 **Every request travels to one city.** An object lives in one place, usually near the request that created it. A client in Sydney whose object was created in Frankfurt pays that round trip on every call. That's the cost of a global count.
 

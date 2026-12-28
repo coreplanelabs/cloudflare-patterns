@@ -38,7 +38,7 @@ The client in `src/r2-sql.ts` posts to `https://api.sql.cloudflarestorage.com/ap
 
 `/events` is user-facing, so it gets one attempt. Nobody should sit through 40 seconds of retries. The three `/summary` panels get three.
 
-## Pitfalls
+## Common pitfalls
 
 **Latency swings a lot, and busy scans get shed with 422.** The same query can take 3 seconds or 16, and the engine sheds scans when too many run at once. Retrying straight away just recreates the load. Back off for about as long as a typical scan, with jitter, and keep dashboard scans to 3 at a time.
 

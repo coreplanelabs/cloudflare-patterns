@@ -41,7 +41,7 @@ Every `step.do()` result is saved. When the instance restarts (a deploy, a crash
 
 `GET /signups/<userId>` returns the instance status.
 
-## Pitfalls
+## Common pitfalls
 
 **Code outside a step runs on every restart.** `run()` starts from the top each time the instance wakes, so a `fetch()` or `Date.now()` between steps runs again and can return something different. Put every side effect and every non-deterministic value inside `step.do()`.
 

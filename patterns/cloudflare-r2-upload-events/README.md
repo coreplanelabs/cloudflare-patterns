@@ -40,7 +40,7 @@ An R2 event notification rule sends a message to the `upload-events` queue for e
 
 Thumbnails, virus scans and text extraction go in the consumer too. Never in the request path.
 
-## Pitfalls
+## Common pitfalls
 
 **Writing back to the watched prefix loops forever.** If the consumer writes a thumbnail somewhere the rule watches, that write fires another event, which writes another thumbnail, and so on. Scope the rule to a prefix (`incoming/` here) and write derived files somewhere else.
 

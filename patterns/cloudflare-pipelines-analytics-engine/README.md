@@ -45,9 +45,9 @@ If you only need counts, Analytics Engine alone is simpler. If every answer must
 - `GET /stats?groupBy=type|path|country` calls the Analytics Engine SQL API. Counts are `SUM(double1 * _sample_interval)`, never `count()`. One factor is your weight, the other is Analytics Engine's own sampling.
 - `GET /events?type=&search=&limit=` calls R2 SQL for rows. Every query bounds `__ingest_ts`, which prunes files, and `timestamp`, which gives the exact window.
 
-## Pitfalls
+## Common pitfalls
 
-**A JSON column breaks R2 SQL queries.** `json_get_*` refuses documents over 2,000 bytes, and one such row anywhere in a scan fails the whole query. In our first schema, about 14% of rows were over. Store properties as parallel arrays instead, which read any row: `propValues[CAST(array_position(propNames, 'plan') AS BIGINT)]`.
+**A JSON column breaks R2 SQL queries.** `json_get_*` refuses documents over 2,000 bytes, and one such row anywhere in a scan fails the whole query. Store properties as parallel arrays instead, which read any row: `propValues[CAST(array_position(propNames, 'plan') AS BIGINT)]`.
 
 **A Pipelines send is capped at 5 MB.** Sizing batches by the incoming request isn't enough, because a stored row can be several times bigger than the event it came from. The Worker measures the rows themselves and sends 4 MB chunks.
 

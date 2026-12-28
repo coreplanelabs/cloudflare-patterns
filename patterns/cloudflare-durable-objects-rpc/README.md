@@ -51,13 +51,13 @@ RPC drops two things on the way, so the pattern puts them back:
 
 `entries()` returns at most 500 rows and a `next` cursor, so no call gets near the RPC size limit.
 
-## Pitfalls
+## Common pitfalls
 
 **Calling a method the host doesn't have yet gives you a 500 about spread syntax.** If a consumer ships before the host, the new call fails with "Spread syntax requires ...iterable". Old methods keep working and nothing says "method not found", so it's confusing the first time. Deploy the host first, then its consumers.
 
 **A consumer can't deploy before the host exists.** A Worker that binds a script that isn't there yet fails validation with error 10143, and retrying won't help. Same rule: the target deploys first.
 
-**`.bind` on an RPC method hangs.** Every property you read off an RPC method is another RPC stub, `.bind` and `.call` included. So `stub.method.bind(stub)` calls a remote method named `method.bind`, which never answers, and the request hangs until it's cancelled. When we shipped that, errors went from about 5 to over 2,600 every 5 minutes. `decodingStub()` uses `Reflect.apply(value, target, args)` and never reads a property off a method.
+**`.bind` on an RPC method hangs.** Every property you read off an RPC method is another RPC stub, `.bind` and `.call` included. So `stub.method.bind(stub)` calls a remote method named `method.bind`, which never answers, and the request hangs until it's cancelled. `decodingStub()` uses `Reflect.apply(value, target, args)` and never reads a property off a method.
 
 **Arguments and return values are capped at 32 MiB.** A method that returns a whole table works fine until the table grows past that. Page it with a cursor.
 

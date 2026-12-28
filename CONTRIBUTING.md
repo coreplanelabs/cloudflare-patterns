@@ -6,7 +6,7 @@ A pattern is one folder under `patterns/`. When your pull request is merged, it 
 
 - **It solves one problem.** "Fan out webhooks with retries" is a pattern. "A SaaS backend" is an app.
 - **It deploys.** `npx wrangler deploy` works from a clean checkout with no manual setup beyond what the README lists.
-- **It lists its pitfalls.** The "Pitfalls" section is the reason people read these pages. Write down the problems you have hit or tested, in the present tense: what goes wrong, how you notice, what to do. Leave out the ones you have only imagined.
+- **It lists its common pitfalls.** The "Common pitfalls" section is the reason people read these pages. Write down the problems you have hit or tested, in the present tense: what goes wrong, how you notice, what to do. Write them as facts about the platform, not stories about your team ("exit code 137 means out of memory", not "we saw 137 every day"). Leave out the ones you have only imagined.
 - **It is small.** One `src/index.ts` is ideal. If it needs more than a few hundred lines, it is probably two patterns.
 
 ## Steps
@@ -52,7 +52,7 @@ diagram:
 ---
 ```
 
-Then four sections, in this order: `## When to use it`, `## How it works`, `## Pitfalls`, `## Deploy`. Start "When to use it" with a real example: who needs this, and what they are building.
+Then four sections, in this order: `## When to use it`, `## How it works`, `## Common pitfalls`, `## Deploy`. Start "When to use it" with a real example: who needs this, and what they are building.
 
 ### The diagram
 

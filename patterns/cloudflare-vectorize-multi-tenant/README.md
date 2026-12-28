@@ -45,13 +45,13 @@ Every request needs the `API_SECRET` bearer token. Put this behind your own API,
 
 This example embeds each document whole. Split long documents into chunks of a few hundred words before you upload them.
 
-## Pitfalls
+## Common pitfalls
 
-**An index per tenant doesn't scale.** Our first design created 11 indexes per new tenant through the REST API. Any one of them could fail with a `500` and leave the tenant half set up, and at 11 per tenant the account limit of 50,000 indexes runs out at about 4,545 tenants. Namespaces in one shared index need no setup at all.
+**An index per tenant doesn't scale.** Creating indexes for each new tenant through the REST API makes signup fragile: any one call can fail with a `500` and leave the tenant half set up. It also runs into the account limit of 50,000 indexes, which at 11 indexes per tenant is about 4,545 tenants. Namespaces in one shared index need no setup at all.
 
-**Vector ids are capped at 64 bytes.** Prefix ids with a raw tenant id (35 bytes in our case) and ordinary ids go over, and writes fail with error `40008`. The 16-character hash prefix keeps them short, and the Worker checks id length before it writes.
+**Vector ids are capped at 64 bytes.** Prefix ids with a raw tenant id and ordinary ids go over, and writes fail with error `40008`. The 16-character hash prefix keeps them short, and the Worker checks id length before it writes.
 
-**One index tops out at 10 million vectors.** Past a few million, shard: keep a tenant-to-index map in KV, pin each tenant to one index, and open the next index well before the current one is full, so pinned tenants have room to grow. We open a new one at 8 million. Bindings are fixed at deploy time, so indexes you create at runtime go through the Vectorize REST API.
+**One index tops out at 10 million vectors.** Past a few million, shard: keep a tenant-to-index map in KV, pin each tenant to one index, and open the next index well before the current one is full, so pinned tenants have room to grow. Opening a new one at 8 million leaves plenty of room. Bindings are fixed at deploy time, so indexes you create at runtime go through the Vectorize REST API.
 
 ## Deploy
 

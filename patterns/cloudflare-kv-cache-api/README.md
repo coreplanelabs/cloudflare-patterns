@@ -47,9 +47,9 @@ On a read:
 
 In `/batch`, two identical paths share one upstream call. The map of in-flight calls is created inside `fetch()`, once per request. Not at module scope. See below.
 
-## Pitfalls
+## Common pitfalls
 
-**Sharing in-flight promises across requests hangs them.** It's tempting to keep the coalescing map at module scope, so concurrent requests in one isolate share an upstream call. Don't. A promise created in one request never settles for a waiter in another once the first request ends or gets cancelled. We did this and got about 5 million "your Worker's code had hung and would never generate a response" errors over three days. Create the map per request. Sharing within one request is fine.
+**Sharing in-flight promises across requests hangs them.** It's tempting to keep the coalescing map at module scope, so concurrent requests in one isolate share an upstream call. Don't. A promise created in one request never settles for a waiter in another once the first request ends or gets cancelled. The runtime cancels those requests with "your Worker's code had hung and would never generate a response". Create the map per request. Sharing within one request is fine.
 
 **A throttled read can look like a real zero.** If the upstream answers `429` and nothing is cached, returning an empty result with a `200` means charts draw a flat line at zero, and people think their service died. When a miss fails, return an error status, so the caller knows the data is missing rather than empty.
 

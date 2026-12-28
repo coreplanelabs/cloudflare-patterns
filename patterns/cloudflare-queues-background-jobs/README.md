@@ -40,7 +40,7 @@ The same Worker consumes the `jobs` queue in batches of up to 10. Each message g
 
 After 5 failed attempts (`max_retries`), Queues moves the message to `jobs-dead-letters`. `max_concurrency: 5` caps how many consumers hit the target at once.
 
-## Pitfalls
+## Common pitfalls
 
 **Throwing from the handler retries the whole batch.** If one message throws, all 10 go back on the queue, including the 9 that already succeeded. Call `ack()` or `retry()` on each message and never let `queue()` throw.
 
