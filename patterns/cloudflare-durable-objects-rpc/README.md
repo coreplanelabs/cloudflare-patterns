@@ -67,7 +67,7 @@ RPC drops two things on the way, so the pattern puts them back:
 
 ## Deploy
 
-Host first, then the consumer. `npm run deploy` does both in that order, and `npm run dev` runs both locally.
+Deploy the host first, then the consumer. `npm run deploy` does both in that order, and `npm run dev` runs both locally.
 
 ```sh
 npm install

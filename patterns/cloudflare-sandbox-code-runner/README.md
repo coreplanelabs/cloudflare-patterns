@@ -33,7 +33,7 @@ If the code is JavaScript you control, a Worker or a Dynamic Worker is cheaper a
 
 The object:
 
-1. Starts the container if it isn't running, with `enableInternet: false` and the `lite` instance. Untrusted code gets no network.
+1. Starts the container if it isn't running, with `enableInternet: false` and the `lite` instance, so untrusted code gets no network.
 2. Sets a 10 minute inactivity timeout. A Durable Object restart drops it, so the constructor sets it again when it finds the container running.
 3. Writes the code to `/workspace/main.py` with `Files` from `@cloudflare/sandbox`.
 4. Runs `timeout -k 2 <seconds> python3 /workspace/main.py`. No shell, so nothing in the code can turn into a second command.
@@ -77,4 +77,4 @@ curl -X POST https://cloudflare-sandbox-code-runner.<your-subdomain>.workers.dev
 curl -X DELETE https://cloudflare-sandbox-code-runner.<your-subdomain>.workers.dev/sandboxes/alice
 ```
 
-This Worker has no auth. Put your own in front of it before anyone else can reach it, and derive the sandbox name from the signed-in user, never from the request body.
+This Worker has no auth, so put your own in front of it before anyone else can reach it, and derive the sandbox name from the signed-in user, never from the request body.

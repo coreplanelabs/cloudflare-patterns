@@ -23,7 +23,7 @@ diagram:
 
 Your internal API has 200 routes, and you want Claude to answer questions with it. One MCP tool per route puts 200 schemas in the context before the model reads a word. Answering one question then takes eight tool calls, and every intermediate result goes through the context too.
 
-We run our admin API this way. The server has two tools. `search` runs the model's JavaScript against the OpenAPI spec to find the routes. `execute` runs the model's JavaScript that calls them: loops, joins, filters and `Promise.all` all happen inside one tool call, and only the answer comes back.
+This server has two tools. `search` runs the model's JavaScript against the OpenAPI spec to find the routes, and `execute` runs the model's JavaScript that calls them: loops, joins, filters and `Promise.all` all happen inside one tool call, and only the answer comes back.
 
 It is the wrong choice for a handful of tools. Give the model those tools directly with the [remote MCP server pattern](/patterns/cloudflare-workers-mcp-server). If the code needs packages, files or a shell, use the [Sandbox code runner](/patterns/cloudflare-sandbox-code-runner) instead. A Dynamic Worker runs JavaScript and nothing else.
 
@@ -50,7 +50,7 @@ async () => {
 }
 ```
 
-The code runs in a Dynamic Worker. `DynamicWorkerExecutor` from `@cloudflare/codemode` calls `env.LOADER.load()` to create a fresh isolate for each run, with `globalOutbound: null`. A `fetch()` inside it throws. The only way out is `codemode.request()`, an RPC call back to the MCP Worker, and the MCP Worker checks every request before sending it:
+The code runs in a Dynamic Worker. `DynamicWorkerExecutor` from `@cloudflare/codemode` calls `env.LOADER.load()` to create a fresh isolate for each run, with `globalOutbound: null`, so a `fetch()` inside it throws. The only way out is `codemode.request()`, an RPC call back to the MCP Worker, and the MCP Worker checks every request before sending it:
 
 - The path must match a route in the spec. Anything else throws "not in the API spec".
 - A path with `.` or `..` segments is refused. `/points/../admin` matches `/points/{point}` as a template, then the URL resolves it to `/admin`.

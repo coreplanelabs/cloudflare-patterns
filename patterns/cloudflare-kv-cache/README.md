@@ -48,7 +48,7 @@ If D1 throws, you get `503` with `retry-after`, not `404`. A lookup that failed 
 
 **The Cache API does nothing on `workers.dev`.** `caches.default` only stores responses on a custom domain. On `workers.dev`, `put()` succeeds and `match()` never finds anything, so every read goes straight to KV and nothing tells you. Test the edge layer on a custom domain.
 
-**Changes take a couple of minutes to show up.** Each layer serves its copy until its TTL runs out, and `cache.delete()` only clears one data centre. So when someone turns a setting off, requests keep using it for a while. That's how this design works. Either tell your users about the delay or lower the TTLs.
+**Changes take a couple of minutes to show up.** Each layer serves its copy until its TTL runs out, and `cache.delete()` only clears one data centre. So when someone turns a setting off, requests keep using it for a while. Either tell your users about the delay or lower the TTLs.
 
 **Don't cache a "no" in KV.** If you write a refusal to KV like any other value, it keeps refusing after the condition behind it clears, until someone deletes the key by hand. Keep negative answers in memory and the Cache API, which expire on their own.
 

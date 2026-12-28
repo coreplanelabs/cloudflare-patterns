@@ -27,7 +27,7 @@ diagram:
 
 Your signups per hour swing from 40 at night to 300 at lunch, so a fixed alert at 50 fires every night and misses a quiet Tuesday lunchtime. You want to know when an hour is unusual for that hour, not when it crosses a line you drew once.
 
-Clairic gives you that. Send it a metric's history as text and it returns, for every future hour, a median and an 80% band from p10 to p90. An actual value outside the band is worth a look. One inside it isn't, however spiky the chart looks.
+Clairic does that: send it a metric's history as text and it returns, for every future hour, a median and an 80% band from p10 to p90. An actual value outside the band is worth a look. One inside it isn't, however spiky the chart looks.
 
 It is the wrong tool for a hard limit. If the disk is full at 100%, alert at 100%. Use the forecast when "normal" moves with the hour of the day.
 

@@ -4,6 +4,7 @@ Open-source architecture patterns for Cloudflare. Each pattern is a diagram, a W
 
 | Pattern | Services |
 | --- | --- |
+| [API gateway on Cloudflare Workers with Service Bindings](patterns/cloudflare-workers-api-gateway) | Workers |
 | [Background jobs with Cloudflare Queues and a dead letter queue](patterns/cloudflare-queues-background-jobs) | Workers, Queues |
 | [Build a data lake on Cloudflare R2 with Pipelines and Iceberg](patterns/cloudflare-r2-data-lake) | Workers, Cron Triggers, Pipelines, R2 |
 | [Cache API responses in Cloudflare Workers KV](patterns/cloudflare-kv-cache-api) | Workers, Workers KV |

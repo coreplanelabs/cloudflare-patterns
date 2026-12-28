@@ -23,17 +23,17 @@ diagram:
 
 ## When to use it
 
-You run a SaaS app. A user signs up and you want to send a welcome email now, then a nudge three days later if they haven't come back. Without Workflows that's a cron job, a state table and a lot of hoping nothing crashes in between.
+You run a SaaS app, and when a user signs up you want to send a welcome email now, then a nudge three days later if they haven't come back. Without Workflows that's a cron job, a state table and a lot of hoping nothing crashes in between.
 
 Use this when a process has several steps that can each fail, or has to wait for hours, days or an event (`step.waitForEvent()`). For a single fire-and-forget call, a [queue](/patterns/cloudflare-queues-background-jobs) is simpler and cheaper.
 
 ## How it works
 
-`POST /signups` calls `env.ONBOARDING.create()` with the id `signup-<userId>`. One instance per user. It runs:
+`POST /signups` calls `env.ONBOARDING.create()` with the id `signup-<userId>`, so there's one instance per user. It runs:
 
 1. `step.do("create user")`: insert the row in D1.
 2. `step.do("send welcome email")`: call the email API, up to 5 retries with exponential backoff.
-3. `step.sleep("wait three days", "3 days")`. A sleeping instance costs nothing.
+3. `step.sleep("wait three days", "3 days")`, which costs nothing while it sleeps.
 4. `step.do("check activity")`: read `last_seen_at` from D1.
 5. `step.do("send nudge email")`: only if the user hasn't been back.
 

@@ -49,7 +49,7 @@ The token needs one permission on the SaaS zone: SSL and Certificates Edit. It g
 2. `caches.default`, for 5 minutes (`cache-control: public, max-age=300`).
 3. D1: `SELECT ... FROM hostnames JOIN tenants`.
 
-A hit is cached. A miss is not, so a hostname that goes live is served at once instead of 404ing for five minutes. Unknown hosts get a 404.
+A hit is cached and a miss is not, so a hostname that goes live is served at once instead of 404ing for five minutes. Unknown hosts get a 404.
 
 Requests under `/.well-known/acme-challenge/` and `/.well-known/pki-validation/` pass straight through with `fetch(request)`. The Cloudflare docs warn that a `*/*` Worker can swallow the certificate validation requests otherwise.
 

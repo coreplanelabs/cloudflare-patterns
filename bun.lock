@@ -132,6 +132,13 @@
         "wrangler": "^4.177.0",
       },
     },
+    "patterns/cloudflare-workers-api-gateway": {
+      "name": "cloudflare-workers-api-gateway",
+      "devDependencies": {
+        "@cloudflare/workers-types": "^5.20261223.1",
+        "wrangler": "^4.177.0",
+      },
+    },
     "patterns/cloudflare-workers-code-mode": {
       "name": "cloudflare-workers-code-mode",
       "dependencies": {
@@ -743,6 +750,8 @@
     "cloudflare-workers-ai-clairic": ["cloudflare-workers-ai-clairic@workspace:patterns/cloudflare-workers-ai-clairic"],
 
     "cloudflare-workers-ai-clef": ["cloudflare-workers-ai-clef@workspace:patterns/cloudflare-workers-ai-clef"],
+
+    "cloudflare-workers-api-gateway": ["cloudflare-workers-api-gateway@workspace:patterns/cloudflare-workers-api-gateway"],
 
     "cloudflare-workers-code-mode": ["cloudflare-workers-code-mode@workspace:patterns/cloudflare-workers-code-mode"],
 

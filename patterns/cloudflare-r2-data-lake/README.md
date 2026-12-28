@@ -28,7 +28,7 @@ diagram:
 
 ## When to use it
 
-You run a SaaS on Workers, and every request, job and webhook should leave a row you can query next month. Your product team wants SQL. Your data team wants Spark. Nobody wants to run Kafka. Pipelines takes events from a Worker binding, writes Parquet into Apache Iceberg tables in R2 Data Catalog, and every engine that speaks the Iceberg REST catalog can read them.
+You run a SaaS on Workers, and every request, job and webhook should leave a row you can query next month. Your product team wants SQL, your data team wants Spark, and nobody wants to run Kafka. Pipelines takes events from a Worker binding, writes Parquet into Apache Iceberg tables in R2 Data Catalog, and every engine that speaks the Iceberg REST catalog can read them.
 
 This pattern is the part that decides whether the lake still works in three months: the event envelope, the stream, sink and catalog setup, partitioning, compaction, retention, freshness, batching, and reading the tables from outside Cloudflare.
 
@@ -53,7 +53,7 @@ WHERE __ingest_ts >= NOW() - INTERVAL '1' DAY AND array_has(attrNames, 'plan')
 GROUP BY 1
 ```
 
-**Ingest.** `POST /events` takes one event or up to 1,000. `toRow()` in `src/lake.ts` checks each one: a `type` and a `tenantId` that match a pattern, a timestamp within the last 7 days, attributes capped at 64 and at 1,024 characters each, and at most 16 KB per stored row. Bad events come back in `refused` with their index and the reason. Good ones go to `LakeWriter`.
+**Ingest.** `POST /events` takes one event or up to 1,000. `toRow()` in `src/lake.ts` checks each one: a `type` and a `tenantId` that match a pattern, a timestamp within the last 7 days, attributes capped at 64 and at 1,024 characters each, and at most 16 KB per stored row. Bad events come back in `refused` with their index and the reason, and good ones go to `LakeWriter`.
 
 **Batching.** `LakeWriter.add()` buffers rows and `flush()` sends them with `env.EVENTS.send()` in chunks of at most 4 MB, under the 5 MB cap on one send. One request with 1,000 events is one subrequest, not 1,000. If a chunk fails, `flush()` throws `LakeSendFailed` with how many rows were sent, and the Worker returns `503`. The caller retries with the same ids. In your own Workers, use the same class and flush once per request:
 

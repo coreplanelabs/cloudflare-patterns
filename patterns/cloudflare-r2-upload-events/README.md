@@ -25,20 +25,20 @@ diagram:
 
 ## When to use it
 
-You run a photo app. Files land in R2 from your Worker, from presigned URLs and from a customer's S3 script, and you need every one of them in your database, with thumbnails, without making the upload wait.
+You run a photo app where files land in R2 from your Worker, from presigned URLs and from a customer's S3 script, and you need every one of them in your database, with thumbnails, without making the upload wait.
 
 Use this when files arrive from more than one place or processing is slower than an upload should feel. If you only ever upload through one Worker and the processing takes milliseconds, do it inline and skip the queue.
 
 ## How it works
 
-`PUT /uploads/incoming/<name>` checks `content-length` (100 MB max) and streams the body into R2 with `env.UPLOADS.put()`. No buffering, no processing.
+`PUT /uploads/incoming/<name>` checks `content-length` (100 MB max) and streams the body into R2 with `env.UPLOADS.put()`, without buffering or processing it.
 
 An R2 event notification rule sends a message to the `upload-events` queue for every object created or deleted under `incoming/`. The same Worker consumes it:
 
 - On a create, it calls `env.UPLOADS.head()` for the object's current metadata and upserts a row in D1.
 - On a delete, it sets `deleted_at` on the row.
 
-Thumbnails, virus scans and text extraction go in the consumer too. Never in the request path.
+Thumbnails, virus scans and text extraction go in the consumer too, never in the request path.
 
 ## Common pitfalls
 

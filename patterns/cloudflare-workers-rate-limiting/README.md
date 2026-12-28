@@ -29,7 +29,7 @@ Use this when the limit has to be exact and global: paid quotas, login attempts,
 
 The Gateway Worker works out who's calling: the bearer token, or `cf-connecting-ip` when there isn't one. It calls `env.LIMITERS.getByName(key).take()` over RPC. One object per key, every request for that key goes through it. That's why the count is exact.
 
-The object is a token bucket: 60 tokens, refilled at 1 per second. Each request takes one. When the bucket is empty, the Worker returns `429` with a `retry-after` header and never touches the origin. Otherwise it forwards the request to `ORIGIN_URL` and adds `ratelimit-remaining`.
+The object is a token bucket: 60 tokens, refilled at 1 per second, and each request takes one. When the bucket is empty, the Worker returns `429` with a `retry-after` header and never touches the origin. Otherwise it forwards the request to `ORIGIN_URL` and adds `ratelimit-remaining`.
 
 The bucket lives in memory and is written with `ctx.storage.put()` on every request. The constructor reloads it inside `blockConcurrencyWhile()`, so an evicted object picks up where it left off.
 
