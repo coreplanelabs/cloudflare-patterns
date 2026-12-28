@@ -33,15 +33,15 @@ The object is a token bucket: 60 tokens, refilled at 1 per second. Each request 
 
 The bucket lives in memory and is written with `ctx.storage.put()` on every request. The constructor reloads it inside `blockConcurrencyWhile()`, so an evicted object picks up where it left off.
 
-## How it breaks in production
+## Pitfalls
 
-**Every request travels to one city.** An object lives in one place, usually near the first request that created it. A client in Sydney whose object was created in Frankfurt pays that distance on every call. That's the price of a global count.
+**Every request travels to one city.** An object lives in one place, usually near the request that created it. A client in Sydney whose object was created in Frankfurt pays that round trip on every call. That's the cost of a global count.
 
-**A single key has a ceiling.** One object handles one request at a time. A client sending thousands of requests a second saturates its own object, and requests start failing with overload errors. Put a cheap per-location limit in front for obvious abuse.
+**One key can only go so fast.** An object handles one request at a time, so a client sending thousands of requests a second saturates its own object and starts getting overload errors. Put a cheap per-location limit in front to catch the obvious abuse.
 
-**When the limiter is down, you have to pick: allow or block.** This example fails open: the request goes through and a log line says so. For login attempts, fail closed. Decide on purpose, because the default is an unhandled exception and a 500.
+**When the limiter is down, you have to choose between allow and block.** This example fails open: the request goes through and a log line says so. For login attempts, fail closed. Make the choice on purpose, because the default is an unhandled exception and a 500.
 
-**Keys from headers can be forged.** Limit on an unverified header and a client rotates values to get a fresh bucket every time. Key on the API key after you've authenticated it, or on `cf-connecting-ip`, which the client can't set.
+**Keys from headers can be forged.** If you limit on an unverified header, a client rotates values and gets a fresh bucket each time. Key on the API key after you've authenticated it, or on `cf-connecting-ip`, which the client can't set.
 
 **Each check is a billed request.** Every API call becomes a Worker request plus a Durable Object request. At high volume, do the maths before you put an exact limiter on every route.
 

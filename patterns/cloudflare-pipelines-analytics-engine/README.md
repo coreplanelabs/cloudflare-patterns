@@ -45,19 +45,19 @@ If you only need counts, Analytics Engine alone is simpler. If every answer must
 - `GET /stats?groupBy=type|path|country` calls the Analytics Engine SQL API. Counts are `SUM(double1 * _sample_interval)`, never `count()`. One factor is your weight, the other is Analytics Engine's own sampling.
 - `GET /events?type=&search=&limit=` calls R2 SQL for rows. Every query bounds `__ingest_ts`, which prunes files, and `timestamp`, which gives the exact window.
 
-## How it breaks in production
+## Pitfalls
 
-**A JSON column broke R2 SQL queries.** Our first schema kept properties in one JSON string. `json_get_*` refuses documents over 2,000 bytes, about 14% of rows were bigger, and one such row in a scan fails the whole query. Parallel arrays read any row: `propValues[CAST(array_position(propNames, 'plan') AS BIGINT)]`.
+**A JSON column breaks R2 SQL queries.** `json_get_*` refuses documents over 2,000 bytes, and one such row anywhere in a scan fails the whole query. In our first schema, about 14% of rows were over. Store properties as parallel arrays instead, which read any row: `propValues[CAST(array_position(propNames, 'plan') AS BIGINT)]`.
 
-**Sends failed at the Pipelines cap.** A send takes at most 5 MB. We sized batches by the incoming request, but a stored row can be many times bigger than the event it came from. The Worker now measures the rows themselves and sends 4 MB chunks.
+**A Pipelines send is capped at 5 MB.** Sizing batches by the incoming request isn't enough, because a stored row can be several times bigger than the event it came from. The Worker measures the rows themselves and sends 4 MB chunks.
 
-**A rare event showed in the list and as zero on the chart.** In a sampled batch, one event among thousands often gets no point. The chart says zero, the lake lists it. Uniform sampling is fine for totals. If rare events matter, sample per group (per `type` and error state, smallest groups first) or re-read small answers from the lake.
+**Sampling can hide rare events.** In a sampled batch, one event among thousands often gets no point at all, so the chart says zero while the lake lists it. Uniform sampling is fine for totals. If rare events matter, sample per group (per `type` and error state, smallest groups first), or re-read small answers from the lake.
 
-**Analytics Engine keeps 90 days and can't delete.** Data ages out on its own, and you can't honour a deletion request there. Keep personal data and free text out of the blobs. `/stats` refuses windows older than 90 days, so send those to the lake.
+**Analytics Engine keeps 90 days and can't delete.** Data ages out on its own, and you can't honour a deletion request in there. Keep personal data and free text out of the blobs. `/stats` refuses windows older than 90 days, so send those questions to the lake.
 
-**New events are missing from the lake for about a minute.** The sink commits every roll interval, 60 seconds here. Analytics Engine sees the event in seconds, so a chart and a row list disagree for that long.
+**The lake is about a minute behind.** The sink commits every roll interval, 60 seconds here, while Analytics Engine sees an event within seconds. For that minute, a chart and a row list disagree.
 
-**R2 SQL returns 404 before the first write.** The sink creates the table with its first file. Until then the Worker returns no rows instead of an error.
+**R2 SQL returns 404 until the first write.** The sink creates the table with its first file, so a brand-new setup has no table. The Worker returns no rows rather than an error.
 
 ## Deploy
 

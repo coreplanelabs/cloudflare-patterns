@@ -53,7 +53,7 @@ const SERVER_INFO = {
 	websiteUrl: "https://cloudflarepatterns.com",
 };
 
-const INSTRUCTIONS = `Cloudflare Patterns is an open-source catalog of architecture patterns for the Cloudflare Developer Platform: Workers, Durable Objects, Queues, Workflows, D1, R2, KV and more. Each pattern has a diagram, a README (how it works, when to use it, how it breaks in production, how to deploy) and the full code of a Worker that deploys as is.
+const INSTRUCTIONS = `Cloudflare Patterns is an open-source catalog of architecture patterns for the Cloudflare Developer Platform: Workers, Durable Objects, Queues, Workflows, D1, R2, KV and more. Each pattern has a diagram, a README (when to use it, how it works, pitfalls, how to deploy) and the full code of a Worker that deploys as is.
 
 Use search_patterns to find the patterns that fit what the user is building, then get_pattern to read one in full before you write code. Prefer the code in a pattern over writing the same thing from memory: it has been reviewed and deploys as is. Cite the pattern's url when you use it.
 
@@ -80,7 +80,7 @@ const TOOL_DEFINITIONS = [
 		name: "get_pattern",
 		title: "Get a Cloudflare pattern",
 		description:
-			"Get one pattern in full: its README (how it works, when to use it, how it breaks in production, deploy steps), its diagram as nodes and edges, every source file (the Worker, migrations, wrangler.jsonc), the one-click deploy url and the npx degit command that copies it into a new folder.",
+			"Get one pattern in full: its README (when to use it, how it works, pitfalls, deploy steps), its diagram as nodes and edges, every source file (the Worker, migrations, wrangler.jsonc), the one-click deploy url and the npx degit command that copies it into a new folder.",
 		inputSchema: {
 			type: "object",
 			properties: { slug: { type: "string", description: "The pattern's slug, from search_patterns" } },
@@ -115,7 +115,7 @@ function buildPromptText(goal: string | null): string {
 	return `${goal ? `I want to build this on the Cloudflare Developer Platform: ${goal}` : "I want to build an application on the Cloudflare Developer Platform."}
 
 1. Call search_patterns with the main jobs the application has to do (for example background jobs, rate limiting, real-time updates, file uploads, scheduled work).
-2. Call get_pattern for each pattern that fits, and read how it works and how it breaks in production.
+2. Call get_pattern for each pattern that fits, and read how it works and its pitfalls.
 3. Propose an architecture that combines those patterns. Name each Cloudflare product, what it does and why, and say which pattern each part comes from.
 4. Write the code by starting from the patterns' files. Keep their error handling, retries and limits.
 5. List the failure modes from the patterns that still apply, and how the design handles each one.`;

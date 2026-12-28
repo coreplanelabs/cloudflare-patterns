@@ -40,17 +40,17 @@ The same Worker consumes the `jobs` queue in batches of up to 10. Each message g
 
 After 5 failed attempts (`max_retries`), Queues moves the message to `jobs-dead-letters`. `max_concurrency: 5` caps how many consumers hit the target at once.
 
-## How it breaks in production
+## Pitfalls
 
-**Throwing from the handler retries the whole batch.** One bad message throws, and all 10 go back on the queue, including the 9 that already succeeded. Call `ack()` or `retry()` on each message and never let `queue()` throw.
+**Throwing from the handler retries the whole batch.** If one message throws, all 10 go back on the queue, including the 9 that already succeeded. Call `ack()` or `retry()` on each message and never let `queue()` throw.
 
-**The same job runs twice.** Delivery is at least once. A consumer can finish the work and crash before the `ack()` lands. Send a stable idempotency key (the job id here) and have the target ignore repeats.
+**Jobs can run twice.** Delivery is at least once, and a consumer can finish the work and crash before its `ack()` lands. Send a stable idempotency key (the job id here) and have the target ignore repeats.
 
-**Retries without a delay are gone in seconds.** The target has a 2-minute outage, the consumer retries immediately, and all 5 attempts are spent before it comes back. Every job ends up in the dead letter queue. Set `delaySeconds` so the retries outlast the outage.
+**Retries with no delay are used up in seconds.** If the target is down for two minutes and the consumer retries immediately, all 5 attempts are gone before it comes back, and every job ends up in the dead letter queue. Set `delaySeconds` so the retries outlast a typical outage.
 
-**The dead letter queue fills up and nobody notices.** Nothing consumes `jobs-dead-letters`, and messages there expire after the retention period. Alert when its backlog is above zero, and keep a replay script ready.
+**Nobody notices the dead letter queue filling up.** Nothing consumes `jobs-dead-letters`, and messages there expire after the retention period. Alert when its backlog is above zero, and keep a replay script ready.
 
-**The consumer floods the target as it recovers.** Queues adds consumers when the backlog grows. After an outage, that backlog hits the recovering target far harder than normal traffic and knocks it over again. Set `max_concurrency`.
+**A recovering target gets flooded.** Queues adds consumers as the backlog grows, so after an outage the whole backlog hits the target at once, often knocking it over again. Set `max_concurrency`.
 
 ## Deploy
 

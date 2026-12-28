@@ -44,15 +44,15 @@ If D1 throws, you get `503` with `retry-after`, not `404`. A lookup that failed 
 
 `PUT /products/<id>` writes D1, then `env.CACHE.put()`, then drops the memory entry and calls `caches.default.delete()`. That delete only clears the data centre that ran the write. Everywhere else serves its copy until the TTLs run out: 30 seconds in memory, 60 in the Cache API, 60 in KV's cache. A change takes a little over two minutes to reach everyone.
 
-## How it breaks in production
+## Pitfalls
 
-**The Cache API did nothing on `workers.dev`.** Every read skipped straight to KV. `caches.default` only stores responses on a custom domain. On `workers.dev`, `put()` succeeds and `match()` never finds anything. Nothing errors, so you won't notice. Test the edge layer on a custom domain.
+**The Cache API does nothing on `workers.dev`.** `caches.default` only stores responses on a custom domain. On `workers.dev`, `put()` succeeds and `match()` never finds anything, so every read goes straight to KV and nothing tells you. Test the edge layer on a custom domain.
 
-**A change took two minutes to show up.** Someone turned a setting off and requests kept using it. Each layer serves its copy until its TTL runs out, and `cache.delete()` clears one data centre. That's the design. Tell your users about the delay, or lower the TTLs.
+**Changes take a couple of minutes to show up.** Each layer serves its copy until its TTL runs out, and `cache.delete()` only clears one data centre. So when someone turns a setting off, requests keep using it for a while. That's how this design works. Either tell your users about the delay or lower the TTLs.
 
-**A cached "no" kept saying no.** We wrote a refusal to KV like any other value. The condition behind it cleared, and requests were still refused until someone deleted the key by hand. Negative answers now live only in memory and the Cache API, which expire on their own.
+**Don't cache a "no" in KV.** If you write a refusal to KV like any other value, it keeps refusing after the condition behind it clears, until someone deletes the key by hand. Keep negative answers in memory and the Cache API, which expire on their own.
 
-**A `401` during an outage lost data.** In the ingest service this came from, a D1 outage made a token lookup throw, and the Worker answered `401`. OpenTelemetry exporters treat `401` as final and dropped their batches. They retry a `503`. A failed lookup now answers `503`, and only a real miss answers `401` or `404`.
+**Answering `401` during an outage loses data.** If the token lookup throws because the database is down and the Worker answers `401`, clients that treat `401` as final drop their data. OpenTelemetry exporters do exactly that, and they'd have retried a `503`. We lost batches this way in the ingest service this pattern comes from. Answer `503` when the lookup fails, and keep `401` and `404` for a real miss.
 
 ## Deploy
 

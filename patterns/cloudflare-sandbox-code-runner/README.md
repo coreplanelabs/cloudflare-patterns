@@ -44,19 +44,19 @@ The object:
 
 The `Dockerfile` is Python plus the `sandbox-shim` helper that `Files` needs. Install whatever the code may import in the image. With no internet, `pip install` at run time won't work, and that's the point.
 
-## How it breaks in production
+## Pitfalls
 
-**A 15 second command came back after 12 minutes.** A frozen container held `exec()` open long after `timeout` should have killed the command. I saw 15 second probes come back after 223 to 760 seconds. The fix is a deadline on the Worker side: an `AbortSignal` on `exec()`. When it fires, the container is broken, so destroy it and tell the caller.
+**A command can outlive its timeout by minutes.** A frozen container holds `exec()` open long after `timeout` should have killed the command. I've seen 15 second probes come back after 223 to 760 seconds. Put the deadline on the Worker side, with an `AbortSignal` on `exec()`. If it fires, assume the container is broken: destroy it and tell the caller.
 
-**`timeout -k` never sent its SIGKILL.** I wrapped the command in `bash -c`. `timeout` signalled the group, bash died, and `timeout` exited because its direct child was gone. A grandchild that ignored SIGTERM kept the CPU and memory into the next run. Run `timeout` directly, without a shell in between, so it waits on the process that matters.
+**`timeout -k` behind a shell never sends its SIGKILL.** If you wrap the command in `bash -c`, `timeout` signals the group, bash dies, and `timeout` exits because its direct child is gone. A grandchild that ignores SIGTERM keeps its CPU and memory into the next run. Run `timeout` directly, with no shell in between, so it waits on the process that matters.
 
-**Every command failed with `fork: Resource temporarily unavailable`.** Code that spawns processes in a loop fills the process table. After that nothing runs, not even `ls`, until the container is replaced. The runner looks for that text in stderr and destroys the container. Match on the fork error only: a bare "Resource temporarily unavailable" also shows up on a healthy container.
+**A fork bomb leaves the container unusable.** Code that spawns processes in a loop fills the process table, and after that every command fails with `fork: Resource temporarily unavailable`, even `ls`. The runner looks for that text in stderr and destroys the container. Match the fork error specifically: a bare "Resource temporarily unavailable" also shows up on healthy containers.
 
-**`No space left on device`.** Same story with disk. Code that writes forever fills `/workspace`, and then the next `writeFile` fails too. Destroy and start over. If users need their files to survive that, back up the directory to R2 before you destroy.
+**A full disk breaks the next run too.** Code that writes forever fills `/workspace`, and then the next `writeFile` fails as well. Destroy the container and start over. If users need their files to survive that, back the directory up to R2 first.
 
-**Output took the isolate down.** `print` in a loop makes hundreds of megabytes. `proc.output()` buffers all of it. Read the streams yourself, stop at a cap, cancel the rest, and return `truncated: true`.
+**Unbounded output takes the isolate down.** A `print` in a loop produces hundreds of megabytes, and `proc.output()` buffers all of it. Read the streams yourself, stop at a cap, cancel the rest and return `truncated: true`.
 
-**A new image didn't reach running sandboxes.** A deploy doesn't replace a running container. Sandboxes kept the old image, with the old Python packages, until they went idle. If a change has to land now, destroy the sandboxes you care about after the deploy.
+**Running sandboxes keep the old image.** A deploy doesn't replace a running container, so sandboxes stay on the old image, with the old Python packages, until they go idle. If a change has to land now, destroy the sandboxes you care about after the deploy.
 
 ## Deploy
 

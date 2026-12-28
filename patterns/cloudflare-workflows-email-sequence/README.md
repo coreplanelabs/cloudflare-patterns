@@ -41,17 +41,17 @@ Every `step.do()` result is saved. When the instance restarts (a deploy, a crash
 
 `GET /signups/<userId>` returns the instance status.
 
-## How it breaks in production
+## Pitfalls
 
-**Code outside a step runs on every restart.** `run()` executes from the top each time the instance wakes. A `fetch()` or `Date.now()` between steps runs again and can return something different. Put every side effect and every non-deterministic value inside `step.do()`.
+**Code outside a step runs on every restart.** `run()` starts from the top each time the instance wakes, so a `fetch()` or `Date.now()` between steps runs again and can return something different. Put every side effect and every non-deterministic value inside `step.do()`.
 
-**A step can run twice.** The email API accepts the request, then the step times out and retries. The user gets two welcome emails. Pass an idempotency key that's stable across retries: the instance id plus the step name.
+**A step can run twice.** The email API accepts the request, the step times out and retries, and the user gets two welcome emails. Pass an idempotency key that stays the same across retries: the instance id plus the step name.
 
-**Renaming a step re-runs it.** Saved results are matched by step name, and instances asleep during a deploy wake up running the new code. Rename a step and it looks new, so it runs again. Add new steps at the end, and keep old names until the old instances finish.
+**Renaming a step runs it again.** Saved results are matched by step name, and instances asleep during a deploy wake up on the new code. A renamed step looks new, so it runs again. Add new steps at the end, and keep old names until the old instances finish.
 
-**Big step results are slow, then they fail.** Every result is stored. Return a full API response or a large array and you hit the size limit. Return only the ids and flags you need later.
+**Big step results are slow, then they fail.** Every result is stored, so returning a full API response or a large array eventually hits the size limit. Return only the ids and flags you need later.
 
-**Permanent errors get retried anyway.** A 400 from the email API will never succeed, but a plain `throw` retries it 5 times over several minutes. Throw `NonRetryableError` for anything retrying can't fix.
+**Permanent errors get retried anyway.** A 400 from the email API will never succeed, but a plain `throw` retries it 5 times over several minutes. Throw `NonRetryableError` for anything a retry can't fix.
 
 **A double-submitted form throws.** Two `create()` calls with the same id, and the second one fails. Catch it and treat it as "already started", as this example does.
 

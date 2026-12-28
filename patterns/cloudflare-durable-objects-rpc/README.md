@@ -51,19 +51,19 @@ RPC drops two things on the way, so the pattern puts them back:
 
 `entries()` returns at most 500 rows and a `next` cursor, so no call gets near the RPC size limit.
 
-## How it breaks in production
+## Pitfalls
 
-**A new method returned 500 "Spread syntax requires ...iterable".** The consumer shipped a call to a method the host didn't have yet. Old methods kept working, only the new route failed, and nothing said "method not found". Deploy the host first, then its consumers.
+**Calling a method the host doesn't have yet gives you a 500 about spread syntax.** If a consumer ships before the host, the new call fails with "Spread syntax requires ...iterable". Old methods keep working and nothing says "method not found", so it's confusing the first time. Deploy the host first, then its consumers.
 
-**A brand-new host failed its binders with error 10143.** A Worker that binds a script that doesn't exist yet fails validation, and every retry fails the same way. Same fix: the target deploys first.
+**A consumer can't deploy before the host exists.** A Worker that binds a script that isn't there yet fails validation with error 10143, and retrying won't help. Same rule: the target deploys first.
 
-**Calling `.bind` on an RPC method hung until cancelled.** Any property you read off an RPC method, `.bind` and `.call` included, is another RPC stub. `stub.method.bind(stub)` called a remote method named `method.bind`, which never answered. Errors went from about 5 to over 2,600 per 5 minutes. `decodingStub()` calls `Reflect.apply(value, target, args)` and never reads a property off a method.
+**`.bind` on an RPC method hangs.** Every property you read off an RPC method is another RPC stub, `.bind` and `.call` included. So `stub.method.bind(stub)` calls a remote method named `method.bind`, which never answers, and the request hangs until it's cancelled. When we shipped that, errors went from about 5 to over 2,600 every 5 minutes. `decodingStub()` uses `Reflect.apply(value, target, args)` and never reads a property off a method.
 
-**Large reads failed past 32 MiB.** RPC arguments and return values are capped at 32 MiB. A method that returns a whole table works until the table grows. Page it with a cursor.
+**Arguments and return values are capped at 32 MiB.** A method that returns a whole table works fine until the table grows past that. Page it with a cursor.
 
-**An object that called its own stub hit "Subrequest depth limit exceeded".** A method reached itself through `env.LEDGERS.getByName(...)` instead of `this`, and built a chain of nested calls. Inside the object, call `this`.
+**An object that calls its own stub hits the subrequest depth limit.** If a method reaches itself through `env.LEDGERS.getByName(...)` instead of `this`, every call nests inside the last one, and you get "Subrequest depth limit exceeded". Inside the object, call `this`.
 
-**A preview copy of the host was empty.** A Durable Object namespace belongs to a script and a class. A preview deploy of the host under another name gets its own empty namespace. Point preview consumers at the real host.
+**A preview deploy of the host starts empty.** A Durable Object namespace belongs to a script and a class, so a copy of the host deployed under another name gets its own empty namespace. Point preview consumers at the real host.
 
 ## Deploy
 

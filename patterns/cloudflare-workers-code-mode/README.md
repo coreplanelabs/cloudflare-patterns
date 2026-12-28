@@ -68,17 +68,17 @@ The demo points at the US National Weather Service API, which needs no key and p
 
 Dynamic Workers need the Workers Paid plan.
 
-## How it breaks in production
+## Pitfalls
 
-**The model's code could see the runtime.** `DynamicWorkerExecutor` loads every sandbox with `nodejs_compat`, and that exposes `globalThis.Cloudflare` and `process.getBuiltinModule()` to whatever the model writes. `globalOutbound: null` blocks the network, not those. `SANDBOX_PRELUDE` runs before the model's code and deletes them, and it shadows `process` and `Cloudflare` with `const` in case a delete does not stick. Run the escape test in Deploy with and without it: without it, both come back defined.
+**The model's code can see the runtime unless you hide it.** `DynamicWorkerExecutor` loads every sandbox with `nodejs_compat`, which puts `globalThis.Cloudflare` and `process.getBuiltinModule()` within reach of whatever the model writes. `globalOutbound: null` blocks the network, not those. `SANDBOX_PRELUDE` runs before the model's code and removes them. Run the last command in Deploy with and without it to see the difference.
 
-**One response reset the server.** A relayed request read the whole response to parse it. The model asked for a query with `LIMIT 200000`, the response was several megabytes, and reading it pushed the isolate past its 128 MB memory limit, which reset it. `readBounded()` now stops at 4 MB and throws a message that tells the model to narrow the request: a lower limit, a shorter time range, fewer fields.
+**Reading a whole response can take the server down.** If the host reads every relayed response in full, one big answer is enough to push the isolate past its 128 MB limit and reset it. In our admin server it took a query with `LIMIT 200000`. `readBounded()` stops at 4 MB and tells the model to narrow the request: a lower limit, a shorter time range, fewer fields.
 
-**Errors reached the model with no detail.** Our host code threw errors that carried the tool name and what to change as metadata. `@cloudflare/codemode` sends only `error.message` across the RPC boundary, so none of that reached the model's code. Put everything the model needs into the message itself: the route, the status, what to send instead.
+**Only the error message reaches the model.** `@cloudflare/codemode` passes `error.message` across the sandbox boundary and nothing else, so anything you attach to the error, like a status or a hint, is lost. Put it all in the message: the route, the status, and what to send instead.
 
-**Each request had its own timeout.** Every relayed request started a fresh timeout, so the requests in one run could add up past the executor's limit. The executor gave up on the run while the host was still waiting on the API. Now one `AbortSignal` covers the whole run. A write that runs out of budget says it may have gone through and to read the resource first, because "timed out" reads like "failed", and a model sends a failed write again.
+**Each request needs to share one budget.** If every relayed request gets its own timeout, a run with several slow ones can add up past the executor's limit, and the executor gives up while the host is still waiting on the API. Here one `AbortSignal` covers the whole run. A write that runs out of time says it may have gone through and to read the resource first, because a model treats "timed out" as "failed" and sends the write again.
 
-**Code on one line broke the parser.** Models sometimes send the whole function on one line. A `//` comment then swallows the rest of the code, and the run fails with a syntax error such as "Unexpected token ')'". The tool description now says to put each statement on its own line.
+**Code on one line can break the parser.** Models sometimes send the whole function on one line. A `//` comment then swallows the rest of it, and the run fails with a syntax error like "Unexpected token ')'". The tool description asks for one statement per line.
 
 ## Deploy
 
