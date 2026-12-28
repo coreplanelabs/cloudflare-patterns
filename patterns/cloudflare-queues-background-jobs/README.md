@@ -54,11 +54,11 @@ After 5 failed attempts (`max_retries`), Queues moves the message to `jobs-dead-
 
 ## Deploy
 
-Set `WEBHOOK_URL` in `wrangler.jsonc` first. Wrangler creates both queues on the first deploy.
+Set `WEBHOOK_URL` in `cloudflare.config.ts` first. The first `cf deploy` creates both queues.
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 curl -X POST https://cloudflare-queues-background-jobs.<your-subdomain>.workers.dev/jobs \
   -H 'content-type: application/json' \
   -d '{"event":"user.signed_up","data":{"id":"u_123"}}'

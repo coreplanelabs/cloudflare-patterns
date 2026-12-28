@@ -59,7 +59,7 @@ Every engine call from the Worker (`create()`, `get()`, `status()`, `sendEvent()
 
 **Renaming steps reruns their side effects.** Workflows match saved results by step name, and a waiting instance resumes on whatever code is deployed now. Rename a step and parked instances see it as new, so it runs again. Keep step names stable while old instances can still be waiting, and if the sequence has to change, put a version in the names or let the old ones finish.
 
-**Loops eat into the step limit.** Every pass of a loop adds steps, and a long-lived instance that loops without a bound eventually hits the default cap and dies. Bound your loops, the way the three reminders are bounded here. If an instance really has to loop for days, raise `limits.steps` in `wrangler.jsonc` and end it well before the cap.
+**Loops eat into the step limit.** Every pass of a loop adds steps, and a long-lived instance that loops without a bound eventually hits the default cap and dies. Bound your loops, the way the three reminders are bounded here. If an instance really has to loop for days, raise `limits.steps` on the Workflow export in `cloudflare.config.ts` and end it well before the cap.
 
 **Engine calls can hang for tens of seconds.** When the Workflows engine is degraded, `get()`, `create()` and `sendEvent()` stall, and everything waiting on them stalls too. Each call here has a 10 second timeout. A timed-out `sendEvent()` may still have landed, so the approver is told to check the status rather than that their decision was lost.
 
@@ -67,8 +67,8 @@ Every engine call from the Worker (`create()`, `get()`, `status()`, `sendEvent()
 
 ```sh
 npm install
-npx wrangler deploy
-npx wrangler secret put APPROVER_TOKEN
+npx cf deploy
+npx cf workers secrets update APPROVER_TOKEN --worker cloudflare-workflows-human-approval
 URL=https://cloudflare-workflows-human-approval.<your-subdomain>.workers.dev
 ID=$(curl -s -X POST $URL/requests -d '{"action":"refund order 1042","requestedBy":"support","details":{"amount":250}}' | jq -r .id)
 curl -X POST $URL/requests/$ID/decision -H "authorization: Bearer $APPROVER_TOKEN" -d '{"approved":true,"by":"finance"}'

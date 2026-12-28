@@ -84,13 +84,13 @@ Dynamic Workers need the Workers Paid plan.
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 ```
 
-For your own API, set the variables in `wrangler.jsonc` and the token as a secret:
+For your own API, set the variables in `cloudflare.config.ts` and the token as a secret:
 
 ```sh
-npx wrangler secret put API_TOKEN
+npx cf workers secrets update API_TOKEN --worker cloudflare-workers-code-mode
 ```
 
 ```sh

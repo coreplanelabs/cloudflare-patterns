@@ -80,7 +80,7 @@ const TOOL_DEFINITIONS = [
 		name: "get_pattern",
 		title: "Get a Cloudflare pattern",
 		description:
-			"Get one pattern in full: its README (when to use it, how it works, common pitfalls, deploy steps), its diagram as nodes and edges, every source file (the Worker, migrations, wrangler.jsonc), the one-click deploy url and the npx degit command that copies it into a new folder.",
+			"Get one pattern in full: its README (when to use it, how it works, common pitfalls, deploy steps), its diagram as nodes and edges, every source file (the Worker, migrations, cloudflare.config.ts, vite.config.ts), the one-click deploy url and the npx degit command that copies it into a new folder.",
 		inputSchema: {
 			type: "object",
 			properties: { slug: { type: "string", description: "The pattern's slug, from search_patterns" } },

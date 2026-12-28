@@ -57,12 +57,13 @@ Every `step.do()` result is saved. When the instance restarts (a deploy, a crash
 
 ## Deploy
 
-Set `EMAIL_API_URL` in `wrangler.jsonc` to your email provider. Wrangler creates the D1 database on the first deploy.
+Set `EMAIL_API_URL` in `cloudflare.config.ts` to your email provider. The first `cf deploy` creates the D1 database. `cf d1 list` prints the database's `uuid`. Pass it as `<DATABASE_ID>`.
 
 ```sh
 npm install
-npx wrangler deploy
-npx wrangler d1 migrations apply onboarding --remote
+npx cf deploy
+npx cf d1 list --name onboarding
+npx cf d1 migrations apply <DATABASE_ID>
 curl -X POST https://cloudflare-workflows-email-sequence.<your-subdomain>.workers.dev/signups \
   -H 'content-type: application/json' \
   -d '{"userId":"u_123","email":"ada@example.com"}'

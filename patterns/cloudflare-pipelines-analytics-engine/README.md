@@ -65,8 +65,8 @@ Create the bucket, turn on the catalog and save the stream schema:
 
 ```sh
 npm install
-npx wrangler r2 bucket create events-lake
-npx wrangler r2 bucket catalog enable events-lake
+npx cf r2 buckets create --name events-lake
+npx cf basin-catalog enable events-lake
 
 cat > schema.json <<'EOF'
 {
@@ -83,24 +83,28 @@ cat > schema.json <<'EOF'
 EOF
 ```
 
-Create the stream, the sink and the pipeline. `CATALOG_TOKEN` needs R2 Data Catalog and R2 Storage write access:
+Create the stream, the sink and the pipeline. `CATALOG_TOKEN` needs R2 Data Catalog and R2 Storage write access, and `ACCOUNT_ID` is your account id:
 
 ```sh
-npx wrangler pipelines streams create events_stream --schema-file schema.json --http-enabled=false
-npx wrangler pipelines sinks create events_sink --type r2-data-catalog \
-  --bucket events-lake --namespace analytics --table events \
-  --catalog-token "$CATALOG_TOKEN" --compression zstd --roll-interval 60
-npx wrangler pipelines create events_pipeline \
+npx cf pipelines streams create --name events_stream \
+  --http-enabled=false --http-authentication=false --worker-binding-enabled \
+  --schema-fields "$(node -p 'JSON.stringify(require("./schema.json").fields)')"
+npx cf pipelines sinks create --name events_sink --type r2_data_catalog \
+  --sink-config-account-id "$ACCOUNT_ID" --sink-config-bucket events-lake \
+  --sink-config-namespace analytics --sink-config-table-name events \
+  --sink-config-token "$CATALOG_TOKEN" --sink-config-rolling-policy-interval-seconds 60 \
+  --format-type parquet --format-compression zstd
+npx cf pipelines create --name events_pipeline \
   --sql "INSERT INTO events_sink SELECT * FROM events_stream"
 ```
 
-In `wrangler.jsonc`, set `pipelines[0].stream` to the id from `npx wrangler pipelines streams list`, and `ACCOUNT_ID` to your account id. Then the secrets: `AE_API_TOKEN` needs Account Analytics Read, `R2_SQL_TOKEN` needs R2 SQL Read, R2 Data Catalog Read and R2 Storage Read, and `API_TOKEN` is any long random string your app sends.
+In `cloudflare.config.ts`, set the `streamId` of the `EVENTS` binding to the id from `npx cf pipelines streams list`, and `ACCOUNT_ID` to your account id. Then the secrets: `AE_API_TOKEN` needs Account Analytics Read, `R2_SQL_TOKEN` needs R2 SQL Read, R2 Data Catalog Read and R2 Storage Read, and `API_TOKEN` is any long random string your app sends.
 
 ```sh
-npx wrangler secret put API_TOKEN
-npx wrangler secret put AE_API_TOKEN
-npx wrangler secret put R2_SQL_TOKEN
-npx wrangler deploy
+npx cf deploy
+npx cf workers secrets update API_TOKEN --worker cloudflare-pipelines-analytics-engine
+npx cf workers secrets update AE_API_TOKEN --worker cloudflare-pipelines-analytics-engine
+npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-pipelines-analytics-engine
 ```
 
 Send an event and read it back:

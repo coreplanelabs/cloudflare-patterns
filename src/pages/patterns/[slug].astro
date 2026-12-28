@@ -70,11 +70,11 @@ const prompt = patternPrompt({ slug: entry.id, title, url: `${SITE_URL}/patterns
 
 				<h2 id="run-it-locally">Run it locally</h2>
 				<div data-code-title="Terminal" data-code-collapse="never">
-					<Code code={`${degit}\ncd ${entry.id}\nnpm install\nnpx wrangler dev`} lang="sh" themes={{ light: "github-light", dark: "vesper" }} defaultColor={false} />
+					<Code code={`${degit}\ncd ${entry.id}\nnpm install\nnpx cf dev`} lang="sh" themes={{ light: "github-light", dark: "vesper" }} defaultColor={false} />
 				</div>
 
 				<h2 id="code">The code</h2>
-				<p>Everything you need to deploy it: the Worker, its migrations and its Wrangler config.</p>
+				<p>Everything you need to deploy it: the Worker, its migrations and its Cloudflare config.</p>
 				{
 					files.map((f) => (
 						<div data-code-title={f.name}>

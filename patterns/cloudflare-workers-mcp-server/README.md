@@ -70,7 +70,7 @@ A protocol problem (bad JSON, an unknown method or tool) is a JSON-RPC `error`. 
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 ```
 
 ```sh

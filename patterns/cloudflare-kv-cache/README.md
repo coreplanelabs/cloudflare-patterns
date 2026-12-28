@@ -56,11 +56,14 @@ If D1 throws, you get `503` with `retry-after`, not `404`. A lookup that failed 
 
 ## Deploy
 
+`cf d1 list` prints the database's `uuid`. Pass it as `<DATABASE_ID>`.
+
 ```sh
 npm install
-npx wrangler deploy
-npx wrangler d1 migrations apply products --remote
-npx wrangler secret put ADMIN_TOKEN
+npx cf deploy
+npx cf d1 list --name products
+npx cf d1 migrations apply <DATABASE_ID>
+npx cf workers secrets update ADMIN_TOKEN --worker cloudflare-kv-cache
 curl -i https://<your-domain>/products/mug
 curl -X PUT https://<your-domain>/products/mug -H "authorization: Bearer $ADMIN_TOKEN" \
   -d '{"name":"Coffee mug","priceCents":1500}'

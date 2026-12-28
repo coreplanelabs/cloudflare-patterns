@@ -31,5 +31,5 @@ Walk through the diagram from left to right. Name each binding and say what it d
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 ```

@@ -57,9 +57,9 @@ This example embeds each document whole. Split long documents into chunks of a f
 
 ```sh
 npm install
-npx wrangler vectorize create rag-docs --dimensions=768 --metric=cosine
-npx wrangler deploy
-npx wrangler secret put API_SECRET
+npx cf vectorize create --name rag-docs --index-config-dimensions 768 --index-config-metric cosine
+npx cf deploy
+npx cf workers secrets update API_SECRET --worker cloudflare-vectorize-multi-tenant
 curl -X POST https://cloudflare-vectorize-multi-tenant.<your-subdomain>.workers.dev/v1/tenants/acme/documents \
   -H "authorization: Bearer $API_SECRET" \
   -d '{"documents":[{"id":"refunds","text":"Refunds are paid within 5 working days."}]}'

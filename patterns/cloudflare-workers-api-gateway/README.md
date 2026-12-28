@@ -84,11 +84,11 @@ The four services deploy first, then the gateway. `npm run deploy` does all five
 
 ```sh
 npm install
-npx wrangler deploy -c users/wrangler.jsonc
-npx wrangler deploy -c orders/wrangler.jsonc
-npx wrangler deploy -c billing/wrangler.jsonc
-npx wrangler deploy -c search/wrangler.jsonc
-npx wrangler deploy
+npx cf deploy --worker cloudflare-workers-api-gateway-users
+npx cf deploy --worker cloudflare-workers-api-gateway-orders
+npx cf deploy --worker cloudflare-workers-api-gateway-billing
+npx cf deploy --worker cloudflare-workers-api-gateway-search
+npx cf deploy
 ```
 
 ```sh
