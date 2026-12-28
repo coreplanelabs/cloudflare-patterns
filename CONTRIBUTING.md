@@ -58,7 +58,7 @@ Then four sections, in this order: `## When to use it`, `## How it works`, `## H
 
 You describe boxes and arrows; the site draws them. Columns go left to right in the order the arrows flow, and long chains wrap onto a second row.
 
-- `kind` sets the box's color and caption. Cloudflare services: `worker`, `durable-object`, `workflow`, `container`, `cron`, `browser-rendering`, `d1`, `kv`, `r2`, `hyperdrive`, `analytics-engine`, `queue`, `email-routing`, `workers-ai`, `vectorize`, `ai-gateway`. Things outside Cloudflare: `client`, `external`, `database`.
+- `kind` sets the box's color and caption. Cloudflare services: `worker`, `dynamic-worker`, `durable-object`, `workflow`, `container`, `cron`, `browser-rendering`, `d1`, `kv`, `r2`, `hyperdrive`, `analytics-engine`, `queue`, `email-routing`, `workers-ai`, `vectorize`, `ai-gateway`. Things outside Cloudflare: `client`, `external`, `database`.
 - `label` is up to 20 characters on a box and 24 on an arrow.
 - `async: true` draws a dashed arrow. Use it for anything that does not wait for a response: queue sends, events, broadcasts.
 - Keep it to the parts that matter: 2 to 10 boxes.

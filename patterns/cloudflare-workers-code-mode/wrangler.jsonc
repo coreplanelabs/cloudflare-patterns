@@ -1,0 +1,13 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-workers-code-mode",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"worker_loaders": [{ "binding": "LOADER" }],
+	"vars": {
+		"API_BASE_URL": "https://api.weather.gov",
+		"SPEC_URL": "https://api.weather.gov/openapi.json",
+		"USER_AGENT": "cloudflare-workers-code-mode (you@example.com)",
+		"ALLOW_WRITES": "false"
+	}
+}
