@@ -2,11 +2,11 @@
 	"name": "cloudflare-patterns",
 	"private": true,
 	"type": "module",
-	"workspaces": ["patterns/*"],
+	"workspaces": ["patterns/*", "worker"],
 	"scripts": {
 		"dev": "astro dev",
 		"build": "astro build",
-		"preview": "astro build && wrangler dev",
+		"preview": "astro build && bun run --cwd worker dev",
 		"check": "bun scripts/check-patterns.ts && bun run typecheck && bun test && astro check && astro build",
 		"check:patterns": "bun scripts/check-patterns.ts",
 		"typecheck": "bun scripts/typecheck-patterns.ts",
@@ -28,7 +28,6 @@
 		"@resvg/resvg-js": "^2.6.2",
 		"@types/bun": "^1.5.0",
 		"satori": "^0.67.1",
-		"typescript": "^6",
-		"wrangler": "^4.177.0"
+		"typescript": "^6"
 	}
 }
