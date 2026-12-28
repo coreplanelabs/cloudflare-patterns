@@ -86,6 +86,17 @@ const themes = [
 						{STARS && <span class="count">{STARS}</span>}
 					</a>
 				</nav>
+
+				<details class="menu">
+					<summary aria-label="Menu">Menu</summary>
+					<nav class="menu-panel" aria-label="Menu">
+						<a href="/patterns">Patterns</a>
+						<a href="/why">Why</a>
+						<button type="button" data-open-agents>Add to agent</button>
+						<a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>Contribute</a>
+						<a href={REPO_URL} target="_blank" rel="noopener">Star on GitHub{STARS && ` (${STARS})`}</a>
+					</nav>
+				</details>
 			</div>
 		</header>
 
@@ -129,7 +140,10 @@ const themes = [
 
 		<script>
 			const modal = document.getElementById("agents-modal") as HTMLDialogElement | null;
-			for (const opener of document.querySelectorAll("[data-open-agents]")) opener.addEventListener("click", () => modal?.showModal());
+			for (const opener of document.querySelectorAll("[data-open-agents]")) opener.addEventListener("click", () => {
+				opener.closest("details")?.removeAttribute("open");
+				modal?.showModal();
+			});
 			for (const closer of document.querySelectorAll("[data-close-agents]")) closer.addEventListener("click", () => modal?.close());
 			modal?.addEventListener("click", (event) => {
 				if (event.target === modal) modal.close();
@@ -276,9 +290,58 @@ const themes = [
 		color: var(--ink-3);
 		font-variant-numeric: tabular-nums;
 	}
+	.menu {
+		display: none;
+		margin-left: auto;
+	}
+	.menu summary {
+		list-style: none;
+		cursor: pointer;
+		height: 34px;
+		padding: 0 12px;
+		display: inline-flex;
+		align-items: center;
+		border: 1px solid var(--line-strong);
+		border-radius: 6px;
+		font-size: 14px;
+		color: var(--ink);
+	}
+	.menu summary::-webkit-details-marker {
+		display: none;
+	}
+	.menu-panel {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 68px;
+		display: flex;
+		flex-direction: column;
+		padding: 8px 28px 16px;
+		background: var(--bg);
+		border-bottom: 1px solid var(--line);
+	}
+	.menu-panel > a,
+	.menu-panel > button {
+		padding: 12px 0;
+		border: none;
+		border-bottom: 1px solid var(--line);
+		background: none;
+		font: inherit;
+		font-size: 15px;
+		text-align: left;
+		text-decoration: none;
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.menu-panel > :last-child {
+		border-bottom: none;
+	}
 	@media (max-width: 860px) {
 		.nav {
 			display: none;
+		}
+		.menu {
+			display: block;
 		}
 	}
 	.site-footer {
