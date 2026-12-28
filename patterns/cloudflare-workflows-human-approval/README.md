@@ -68,7 +68,7 @@ Every engine call from the Worker (`create()`, `get()`, `status()`, `sendEvent()
 ```sh
 npm install
 npx cf deploy
-npx cf workers secrets update APPROVER_TOKEN --worker cloudflare-workflows-human-approval
+npx cf workers secrets update APPROVER_TOKEN --worker cloudflare-workflows-human-approval --type secret_text
 URL=https://cloudflare-workflows-human-approval.<your-subdomain>.workers.dev
 ID=$(curl -s -X POST $URL/requests -d '{"action":"refund order 1042","requestedBy":"support","details":{"amount":250}}' | jq -r .id)
 curl -X POST $URL/requests/$ID/decision -H "authorization: Bearer $APPROVER_TOKEN" -d '{"approved":true,"by":"finance"}'

@@ -62,7 +62,7 @@ Each service is a `WorkerEntrypoint`. `fetch()` serves its routes, and an RPC me
 
 The merge also checks every documented path against the route table. Any path the gateway wouldn't send to the service that documents it goes in `x-unrouted-paths` and a warning log.
 
-The services set `workers_dev: false` and `preview_urls: false`. The gateway is the only way in.
+The services set `workersDev: false` and `previewUrls: false`. The gateway is the only way in.
 
 ## Common pitfalls
 

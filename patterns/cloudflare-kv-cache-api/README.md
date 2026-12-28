@@ -58,7 +58,7 @@ In `/batch`, two identical paths share one upstream call. The map of in-flight c
 ```sh
 npm install
 npx cf deploy
-npx cf workers secrets update UPSTREAM_TOKEN --worker cloudflare-kv-cache-api
+npx cf workers secrets update UPSTREAM_TOKEN --worker cloudflare-kv-cache-api --type secret_text
 curl -i https://cloudflare-kv-cache-api.<your-subdomain>.workers.dev/api/v1/items?page=1
 curl -X POST https://cloudflare-kv-cache-api.<your-subdomain>.workers.dev/batch \
   -d '{"paths":["/v1/items?page=1","/v1/items?page=2","/v1/items?page=1"]}'

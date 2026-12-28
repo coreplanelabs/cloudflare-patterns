@@ -102,9 +102,9 @@ In `cloudflare.config.ts`, set the `streamId` of the `EVENTS` binding to the id 
 
 ```sh
 npx cf deploy
-npx cf workers secrets update API_TOKEN --worker cloudflare-pipelines-analytics-engine
-npx cf workers secrets update AE_API_TOKEN --worker cloudflare-pipelines-analytics-engine
-npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-pipelines-analytics-engine
+npx cf workers secrets update API_TOKEN --worker cloudflare-pipelines-analytics-engine --type secret_text
+npx cf workers secrets update AE_API_TOKEN --worker cloudflare-pipelines-analytics-engine --type secret_text
+npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-pipelines-analytics-engine --type secret_text
 ```
 
 Send an event and read it back:
