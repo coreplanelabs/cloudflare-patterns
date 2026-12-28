@@ -5,7 +5,7 @@
 ## Checklist
 
 - [ ] `bun run check` passes locally
-- [ ] I deployed it with `npx wrangler deploy` and it works
+- [ ] I deployed it with `npx cf deploy` and it works
 - [ ] "Common pitfalls" lists problems I have hit or tested, not guesses
-- [ ] No account ids, resource ids, secrets or real URLs in `wrangler.jsonc`
+- [ ] No account ids, resource ids, secrets or real URLs in `cloudflare.config.ts`
 - [ ] I am listed in `authors` with my GitHub username
