@@ -55,17 +55,17 @@ Each of the 24 steps comes back with `p10`, `median` and `p90`. The Worker check
 
 Act on the band, not the median. On our own production metrics, Clairic's median was further off than another forecasting model's, but its band held about 82% of real values against an expected 80%. The band is the part you can trust.
 
-## How it breaks in production
+## Common pitfalls
 
-**A wide range costs you resolution.** Clairic requires a `min` and a `max`, clips to them, and spreads its precision across the range. On synthetic series, bounds 10 spans either side of the history kept the forecast accurate. At 100 spans, they didn't. Set the range from the history with room to spare, and cap it at limits you know, like 0 for a count.
+**A wide range costs you resolution.** Clairic needs a `min` and a `max`, clips to them and spreads its precision across the range. On synthetic series, bounds 10 spans either side of the history keep the forecast accurate, and 100 spans don't. Set the range from the history with some room to spare, and cap it at limits you know, like 0 for a count.
 
-**Stretching the range for one value forecasts nonsense.** We told Clairic about a planned change with a target level well above the history, and recomputed the span to include the target. Clairic then forecast spurious drops and negative rates. Extend the range only far enough to cover the extra value, and keep the span from the history.
+**Stretching the range for one value gives you nonsense.** If you tell Clairic about a planned change with a target well above the history, and widen the span to include the target, it forecasts spurious drops and negative rates. Extend the range only far enough to cover the extra value, and keep the span from the history.
 
-**Every number in the state goes into the forecast.** Two metrics in one state came back as a single forecast that mixed both. Adding the same hours from previous days, which sounds like helpful context, made the forecast worse. Send one metric per call, with one list of numbers, and run the calls in parallel.
+**Every number in the state goes into the forecast.** Two metrics in one state come back as a single forecast that mixes both. Adding the same hours from previous days sounds like helpful context and makes the forecast worse. Send one metric per call, with one list of numbers, and run the calls in parallel.
 
-**Clairic doesn't know what time it is.** It reads the date from the state or not at all. Put the current time and the forecast window in the state. On our synthetic test series, that and known events cut the typical median error from 13.8% to 12.4%.
+**Clairic doesn't know what time it is.** It only knows the date if the state says so. Put the current time and the forecast window in the state. On synthetic test series, that plus known events cuts the typical median error from 13.8% to 12.4%.
 
-**The limits are 1,024 points in and 64 steps out.** We keep the newest 1,024 hourly values and drop the rest. A `forecast` field goes up to 64 steps, which for hourly data is a little under three days. Check both before you call, so a bad request fails in your code with a clear error, not at the model.
+**The limits are 1,024 points in and 64 steps out.** Keep the newest 1,024 values and drop the rest. 64 steps of hourly data is a little under three days. Check both before you call, so a bad request fails in your code with a clear error instead of at the model.
 
 ## Deploy
 

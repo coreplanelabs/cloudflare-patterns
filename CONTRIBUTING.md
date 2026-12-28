@@ -6,7 +6,7 @@ A pattern is one folder under `patterns/`. When your pull request is merged, it 
 
 - **It solves one problem.** "Fan out webhooks with retries" is a pattern. "A SaaS backend" is an app.
 - **It deploys.** `npx wrangler deploy` works from a clean checkout with no manual setup beyond what the README lists.
-- **It says how it breaks.** The "How it breaks in production" section is the reason people read these pages. Write down the failures you have hit or tested: what you saw, why it happened, what fixed it. Leave out failures you have only imagined.
+- **It lists its common pitfalls.** The "Common pitfalls" section is the reason people read these pages. Write down the problems you have hit or tested, in the present tense: what goes wrong, how you notice, what to do. Write them as facts about the platform, not stories about your team ("exit code 137 means out of memory", not "we saw 137 every day"). Leave out the ones you have only imagined.
 - **It is small.** One `src/index.ts` is ideal. If it needs more than a few hundred lines, it is probably two patterns.
 
 ## Steps
@@ -52,13 +52,13 @@ diagram:
 ---
 ```
 
-Then four sections, in this order: `## When to use it`, `## How it works`, `## How it breaks in production`, `## Deploy`. Start "When to use it" with a real example: who needs this, and what they are building.
+Then four sections, in this order: `## When to use it`, `## How it works`, `## Common pitfalls`, `## Deploy`. Start "When to use it" with a real example: who needs this, and what they are building.
 
 ### The diagram
 
 You describe boxes and arrows; the site draws them. Columns go left to right in the order the arrows flow, and long chains wrap onto a second row.
 
-- `kind` sets the box's color and caption. Cloudflare services: `worker`, `durable-object`, `workflow`, `container`, `cron`, `browser-rendering`, `d1`, `kv`, `r2`, `hyperdrive`, `analytics-engine`, `queue`, `email-routing`, `workers-ai`, `vectorize`, `ai-gateway`. Things outside Cloudflare: `client`, `external`, `database`.
+- `kind` sets the box's color and caption. Cloudflare services: `worker`, `dynamic-worker`, `durable-object`, `workflow`, `container`, `cron`, `browser-rendering`, `d1`, `kv`, `r2`, `hyperdrive`, `analytics-engine`, `queue`, `email-routing`, `workers-ai`, `vectorize`, `ai-gateway`. Things outside Cloudflare: `client`, `external`, `database`.
 - `label` is up to 20 characters on a box and 24 on an arrow.
 - `async: true` draws a dashed arrow. Use it for anything that does not wait for a response: queue sends, events, broadcasts.
 - Keep it to the parts that matter: 2 to 10 boxes.

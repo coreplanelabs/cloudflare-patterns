@@ -23,9 +23,9 @@ Start with a real example: who needs this and what they are building. "You run a
 
 Walk through the diagram from left to right. Name each binding and say what it does.
 
-## How it breaks in production
+## Common pitfalls
 
-**Start each failure with a bold one-line summary.** Then say what you saw, why it happened and what fixed it. Write the ones you have hit, not the ones you have imagined.
+**Start each pitfall with a bold one-line summary.** Then say what happens, how you notice and what to do, in the present tense. Write it as a fact about the platform, not a story about your team. Only include the ones you have hit or tested.
 
 ## Deploy
 

@@ -49,17 +49,17 @@ The call goes through AI Gateway (`gateway: { id: "default" }`), so every decisi
 
 The Worker trusts the answer only when it passes every check and its confidence is at least 0.7. Anything else becomes `queue`, the route where a person looks at it. A failed call, a timeout or a malformed answer also become `queue`, and the response says why in `decidedBy`.
 
-## How it breaks in production
+## Common pitfalls
 
-**Clef answers something you didn't ask for.** A served model you didn't request, a choice that isn't one of your keys, a confidence of `NaN`. Rare, but a router that acts on it sends a ticket nowhere. Check the `model` field, the choice, the confidence and every probability, and treat any miss as no answer. We throw on all of these rather than guess.
+**Clef sometimes answers a question you didn't ask.** It can come back with a served model you didn't request, a choice that isn't one of your keys, or a confidence of `NaN`. It's rare, but a router that acts on it sends a ticket nowhere. Check the `model` field, the choice, the confidence and every probability, and treat anything off as no answer. This Worker throws rather than guesses.
 
-**"None of these" is where clef-flash is weakest.** On Cloudflare's own benchmarks it beats older decision models on closed-set intent, and falls well behind when the right answer is to abstain (CLINC150 with out-of-scope: 66.8 against 89.3). An `other` option gets picked badly. So don't let `other` or a low-confidence answer do anything: route it to the safe default, here a person.
+**"None of these" is where clef-flash is weakest.** On Cloudflare's own benchmarks it beats older decision models on closed-set intent, and falls well behind when the right answer is to abstain (CLINC150 with out-of-scope: 66.8 against 89.3). So an `other` option gets picked badly. Don't let `other` or a low-confidence answer do anything: send it to the safe default, which here is a person.
 
-**A threshold tuned on one model is wrong on the next.** We had a 0.8 cut tuned on another decision model. When clef-flash replaced it, its answers almost never reached 0.8, so nearly every call fell through to a second, more expensive model. Retune the cut from real answers each time you change models, and log the confidence so you can.
+**A threshold tuned on one model is wrong for the next.** A 0.8 cut tuned on an older decision model is a good example: clef-flash almost never reaches 0.8, so after the switch nearly every call falls through to a second, more expensive model. Retune the cut from real answers whenever you change models, and log the confidence so you can.
 
-**A long ticket doesn't fit.** clef-flash has a 24,576-token window. A pasted log blows past it and the call fails with `Request requires N tokens; the maximum is M`. Match that message and send the same request to `@cf/cloudflare/clef-2`, which has 65,536. Cap the body as well, so even clef-2 has a limit you chose.
+**Long tickets don't fit.** clef-flash has a 24,576-token window, and a pasted log blows past it with `Request requires N tokens; the maximum is M`. Match that message and retry on `@cf/cloudflare/clef-2`, which has 65,536. Cap the body as well, so even clef-2 has a limit you chose.
 
-**Hung calls hold the webhook open.** Without a timeout, a slow call keeps the helpdesk waiting and it retries, so you triage twice. Pass `requestTimeoutMs` to the gateway and an `AbortSignal.timeout()` to `env.AI.run()`. Keep the budget between 1 and 30,000 ms; this Worker refuses any other `CLEF_TIMEOUT_MS` and queues the ticket. A choice question also takes at most 255 options and a score question 10 levels, so keep the criteria short and split a big taxonomy into two questions.
+**A hung call holds the webhook open.** With no timeout, a slow call keeps the helpdesk waiting, it retries, and you triage the ticket twice. Pass `requestTimeoutMs` to the gateway and an `AbortSignal.timeout()` to `env.AI.run()`, and keep the budget between 1 and 30,000 ms. This Worker refuses any other `CLEF_TIMEOUT_MS` and queues the ticket. A choice question also takes at most 255 options and a score question 10 levels, so keep criteria short and split a big taxonomy into two questions.
 
 ## Deploy
 

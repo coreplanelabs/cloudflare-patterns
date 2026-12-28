@@ -38,17 +38,17 @@ The client in `src/r2-sql.ts` posts to `https://api.sql.cloudflarestorage.com/ap
 
 `/events` is user-facing, so it gets one attempt. Nobody should sit through 40 seconds of retries. The three `/summary` panels get three.
 
-## How it breaks in production
+## Common pitfalls
 
-**The same query took 3 to 16 seconds, and concurrent scans failed with 422.** R2 SQL latency varies a lot, and the engine sheds scans when too many run at once. Retrying straight away recreated the load, so the sheds came back. A backoff about as long as a typical scan, with jitter, and at most 3 concurrent dashboard scans made them rare.
+**Latency swings a lot, and busy scans get shed with 422.** The same query can take 3 seconds or 16, and the engine sheds scans when too many run at once. Retrying straight away just recreates the load. Back off for about as long as a typical scan, with jitter, and keep dashboard scans to 3 at a time.
 
-**A large result crashed the isolate.** A Worker gets 128 MB, and parsed JSON is several times its size on the wire. One wide `SELECT *` with a high limit was enough. The 8 MB cap turns that into a `400` that tells the caller to narrow the query.
+**A large result can crash the isolate.** A Worker has 128 MB, and parsed JSON takes several times its size on the wire. One wide `SELECT *` with a high limit is enough. The 8 MB cap turns that into a `400` that tells the caller to narrow the query.
 
-**A timed-out query was billed twice.** R2 SQL bills the bytes it scans. A query that timed out on your side may still have scanned, so a retry reads and bills it again. That's why only the `422` shed is retried: it didn't scan.
+**Retrying a timeout can bill you twice.** R2 SQL bills the bytes it scans, and a query that timed out on your side may have scanned everything anyway. That's why only the `422` shed is retried: it didn't scan.
 
-**Engine errors quoted data.** An error from a failed cast or parse can include values from the rows it read. The Worker never returns or logs the engine's message. If tenants share a table, also project each column as `CASE WHEN tenant = X THEN col END` in a CTE. The engine can reorder conditions, so a cast that fails on another tenant's row could otherwise leak in an error.
+**Engine errors can quote row data.** A failed cast or parse can include values from the rows it read, so the Worker never returns or logs the engine's message. If tenants share a table, also project each column as `CASE WHEN tenant = X THEN col END` in a CTE. The engine can reorder conditions, so otherwise a cast that fails on another tenant's row could leak into an error.
 
-**The table didn't exist yet.** Pipelines creates the table with its first committed file, and R2 SQL answers `404` until then. The Worker treats that as no rows.
+**The table doesn't exist until the first write.** Pipelines creates it with its first committed file, and R2 SQL answers `404` until then. The Worker treats that as no rows.
 
 ## Deploy
 

@@ -53,19 +53,19 @@ A hit is cached. A miss is not, so a hostname that goes live is served at once i
 
 Requests under `/.well-known/acme-challenge/` and `/.well-known/pki-validation/` pass straight through with `fetch(request)`. The Cloudflare docs warn that a `*/*` Worker can swallow the certificate validation requests otherwise.
 
-## How it breaks in production
+## Common pitfalls
 
-**The hostname is gone from Cloudflare, but your database still has it.** Your row points at an id, and `GET /custom_hostnames/{id}` returns 404. The customer's domain stops working while your UI says it is connected. Your database and the zone are two sources of truth, and nothing keeps them in step. The `GET` route reports `missing` when it sees the 404. A `POST` for the same hostname creates it again and replaces the stored id, so "connect it again" is one click instead of a support ticket.
+**The hostname can disappear from Cloudflare while your database still has it.** Your row points at an id, `GET /custom_hostnames/{id}` returns 404, and the customer's domain stops working while your UI still says it's connected. There are two sources of truth here and nothing keeps them in step. The `GET` route reports `missing` when it sees that 404, and a `POST` for the same hostname creates it again and stores the new id, so fixing it is one click for the customer instead of a support ticket.
 
-**A delete that 404s must count as success.** If Cloudflare no longer has the hostname, `DELETE` returns 404. Treat that as an error and the customer can never remove the domain from your app: every attempt fails, and the row stays forever. The hostname is gone, which is what they asked for.
+**Treat a 404 on delete as success.** If Cloudflare no longer has the hostname, `DELETE` returns 404. If you treat that as an error, the customer can never remove the domain: every attempt fails and the row stays forever. The hostname is gone, which is what they asked for.
 
-**Two tenants claim the same hostname.** Cloudflare returns 409 if the hostname is already on the zone. Check your own table first (the `hostname` column is the primary key) and return a 409 that says another tenant has it. Also refuse hostnames on your own domain: the docs say a custom hostname must not match the zone name, and a customer should never claim `customers.example.com`.
+**Two tenants will try to claim the same hostname.** Cloudflare returns 409 if the hostname is already on the zone. Check your own table first (`hostname` is the primary key) and return a 409 that says another tenant has it. Also refuse hostnames on your own domain. The docs say a custom hostname can't match the zone name, and no customer should be able to claim `customers.example.com`.
 
-**Hostnames cost money, so cap them.** Cloudflare for SaaS includes 100 hostnames and bills each one after that. Polystatus allows five per page. Without a cap, one script can register a thousand domains on your bill. This example returns 409 at five.
+**Every hostname costs money, so cap them.** Cloudflare for SaaS includes 100 hostnames and bills each one after that. Without a cap, one script can register a thousand domains on your bill. This example returns 409 at five per tenant.
 
-**A removed domain keeps serving for a few minutes.** `DELETE` clears the cache in the location that handled it and in that one isolate. Every other location keeps its `caches.default` entry for up to 5 minutes, plus up to 60 seconds in memory. That is the price of not hitting D1 on every request. If a tenant must vanish instantly, lower the TTLs.
+**A removed domain keeps serving for a few minutes.** `DELETE` clears the cache in the location that handled it and in that one isolate. Everywhere else keeps its `caches.default` entry for up to 5 minutes, plus up to 60 seconds in memory. That's the price of not hitting D1 on every request. If a tenant has to vanish instantly, lower the TTLs.
 
-**Your schema change takes every custom domain down.** When Polystatus moved hostnames into their own table, the PR carried a warning: apply the migration before the Worker deploys, or custom domains stop resolving. The lookup query reads the new table, and a missing table means every customer host returns an error. Run `wrangler d1 migrations apply` first, every time.
+**Deploy the code before the migration and every custom domain goes down.** The lookup query reads the hostnames table, so if the table isn't there yet, every customer host returns an error. Run `wrangler d1 migrations apply` before you deploy, every time.
 
 ## Deploy
 

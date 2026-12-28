@@ -43,17 +43,17 @@ When the Durable Object restarts, the container can keep running but its inactiv
 
 `container/server.mjs` is a tiny Node server that echoes its instance id. Swap in your app and keep it listening on `PORT`.
 
-## How it breaks in production
+## Common pitfalls
 
-**Streamed request bodies closed the container connection.** I forwarded `request.body` as a stream over RPC to the object, then into the container. The connection to the container closed. Reading the body into an `ArrayBuffer` first fixed it, and the 10 MiB cap in the Worker keeps that from eating memory.
+**Streaming a request body to the container closes the connection.** If you pass `request.body` as a stream over RPC to the object and on into the container, the container connection drops. Read the body into an `ArrayBuffer` first. The 10 MiB cap in the Worker keeps that from costing you much memory.
 
-**A rotated secret never reached the running container.** A container gets its env once, at `start()`. A deploy resumes the running container instead of starting a new one, so it kept the old secret. Its health check said ok. Its work failed. Put a fingerprint of the config in the container's env, compare it in the object, and destroy the container on a mismatch. The next request starts it with the new values.
+**A rotated secret doesn't reach a running container.** A container reads its env once, at `start()`, and a deploy resumes the running container rather than starting a fresh one. So it keeps the old secret, its health check still says ok, and its real work fails. Put a fingerprint of the config in the container's env and compare it in the object. If they differ, destroy the container, and the next request starts it with the new values.
 
-**The scheduling policy could not change.** A container app keeps the scheduling policy it was created with. Moving to `durable_object` meant a new class name, a new container name, and a hard cutover from the old one.
+**You can't change the scheduling policy later.** A container app keeps the policy it was created with. Moving to `durable_object` means a new class name, a new container name and a hard cutover from the old one, so pick it up front.
 
-**Exit 137, 27 to 57 times a day.** That's out of memory. The work inside the container had no bound and the instance was too small. A bigger instance type and bounded batches inside the container stopped it.
+**Exit code 137 means out of memory.** Usually the work inside the container has no bound, or the instance is too small for it. Bound the batches inside the container and size the instance type for the largest one.
 
-**A third-party firewall blocked Workers.** One upstream API's WAF blocked the IP range Workers' outbound requests come from, but not the container's. Sending those calls through a container fixed it. A small proxy in a container is a common reason to run one at all.
+**Some upstream firewalls block Workers but not containers.** A few APIs block the IP range Workers send from but let a container's traffic through. Routing those calls through a small proxy in a container works, and it's one of the more common reasons to run a container at all.
 
 ## Deploy
 

@@ -56,15 +56,15 @@ A protocol problem (bad JSON, an unknown method or tool) is a JSON-RPC `error`. 
 
 `toolResult()` cuts any result over 20,000 characters and says so at the end of the text.
 
-## How it breaks in production
+## Common pitfalls
 
-**One large POST used memory in two Workers.** The backend called `request.json()` on whatever arrived. A security review found that one large body was read whole by the site Worker, then again by the backend behind it. `readBoundedText()` now refuses a declared `content-length` over 64 KB without reading it, and stops a streamed body at the limit. Either way the caller gets a `413`.
+**Large bodies cost memory in every Worker they pass through.** If the backend calls `request.json()` on whatever arrives, one big POST is read whole by the front Worker and again by the backend behind it. `readBoundedText()` refuses a declared `content-length` over 64 KB without reading it and stops a streamed body at the limit, and either way the caller gets a `413`.
 
-**An expected answer counted as a tool error.** I returned `isError: true` when a user had nothing connected for a tool, with a message that said to connect it and then call again. The model called again. In the ChatGPT app, 7% of all tool calls showed as errors, and this case was the largest share. An empty or "not set up yet" answer is a normal result. Keep `isError` for input the model can fix, and never tell it to repeat a call that will give the same answer.
+**Don't mark an expected answer as an error.** If a user has nothing connected for a tool and you return `isError: true` with "connect it, then call again", the model calls again. An empty or "not set up yet" answer is a normal result. Keep `isError` for input the model can fix, and never tell it to repeat a call that will give the same answer.
 
-**The connector directories refused the server.** Claude's directory flagged every tool for a missing `annotations.title`. It also refused server instructions that pitched our product and told the model to call a tool "before you change code", which the user never asked for. OpenAI's scan blocked two tools that wrote public data while saying `openWorldHint: false`. The fix was copy, not code: a title in the annotations, instructions that only say what each tool does, and hints that match what the tool does.
+**Connector directories reject servers for their copy.** Claude's directory flags every tool without an `annotations.title`, and it refuses server instructions that pitch your product or tell the model to call a tool the user didn't ask for. OpenAI's scan blocks tools that write public data while saying `openWorldHint: false`. The fixes are all copy: a title in the annotations, instructions that only say what each tool does, and hints that match what the tool actually does.
 
-**The server could not read its own site.** A docs server fetched `https://docs.example.com/raw/page.md` to answer `get-page`. A Worker on a custom domain cannot fetch its own hostname: the request got a `522`, and the `catch` turned it into "Failed to get page" for every path. Bundle the data, read it from a binding (KV, R2, the Assets binding), or call the other Worker over a Service Binding.
+**A Worker can't fetch its own hostname.** If your server fetches `https://docs.example.com/raw/page.md` and the Worker is on that same custom domain, the request gets a `522`, and a generic `catch` turns that into "Failed to get page" for every path. Bundle the data, read it from a binding (KV, R2, the Assets binding), or call the other Worker over a Service Binding.
 
 ## Deploy
 

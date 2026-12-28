@@ -40,17 +40,17 @@ An R2 event notification rule sends a message to the `upload-events` queue for e
 
 Thumbnails, virus scans and text extraction go in the consumer too. Never in the request path.
 
-## How it breaks in production
+## Common pitfalls
 
-**Writing back to the same bucket loops forever.** The consumer writes a thumbnail under a prefix the rule watches. That write fires a new event, which writes another thumbnail. Scope the rule to a prefix (`incoming/` here) and write derived files somewhere else.
+**Writing back to the watched prefix loops forever.** If the consumer writes a thumbnail somewhere the rule watches, that write fires another event, which writes another thumbnail, and so on. Scope the rule to a prefix (`incoming/` here) and write derived files somewhere else.
 
-**Events arrive out of order, and more than once.** An overwrite can be processed before the original upload, and the same event can come twice. Don't trust the event payload. Read the object's current state with `head()`, and only let newer uploads win (`WHERE excluded.uploaded_at >= objects.uploaded_at`).
+**Events arrive out of order, and sometimes twice.** An overwrite can be processed before the original upload. Don't trust the event payload: read the object's current state with `head()`, and only let newer uploads win (`WHERE excluded.uploaded_at >= objects.uploaded_at`).
 
-**Staging has a bucket with no events.** The notification rule isn't in `wrangler.jsonc`. It's created with a separate command, and it's easy to forget in a new environment, so the index never fills. Put `wrangler r2 bucket notification create` in your deploy script.
+**The notification rule isn't part of your config.** It lives outside `wrangler.jsonc` and is created with its own command, so it's easy to forget in a new environment, and then the index never fills. Put `wrangler r2 bucket notification create` in your deploy script.
 
-**The object is gone by the time you read it.** A file can be deleted between the event and the consumer run, and `head()` returns `null`. Acknowledge the message. Retrying it only walks it into the dead letter queue.
+**The object may be gone by the time you read it.** A file can be deleted between the event and the consumer run, and then `head()` returns `null`. Acknowledge the message. Retrying only walks it into the dead letter queue.
 
-**One client fills your bucket.** A Worker that accepts any body stores whatever it is sent. Check `content-length` before you write.
+**One client can fill your bucket.** A Worker that accepts any body stores whatever it's sent. Check `content-length` before you write.
 
 ## Deploy
 

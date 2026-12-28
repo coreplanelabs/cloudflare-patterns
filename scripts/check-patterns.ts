@@ -5,7 +5,7 @@ import { patternSchema } from "../src/lib/schema";
 const ROOT = join(import.meta.dir, "..", "patterns");
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const REQUIRED_FILES = ["README.md", "package.json", "wrangler.jsonc", "tsconfig.json", "src/index.ts"];
-const REQUIRED_SECTIONS = ["## When to use it", "## How it works", "## How it breaks in production", "## Deploy"];
+const REQUIRED_SECTIONS = ["## When to use it", "## How it works", "## Common pitfalls", "## Deploy"];
 
 const problems: { file: string; message: string }[] = [];
 const report = (file: string, message: string) => problems.push({ file, message });

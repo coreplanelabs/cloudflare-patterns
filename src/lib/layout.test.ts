@@ -91,7 +91,7 @@ import { failureModes } from "./failures";
 
 describe("failureModes", () => {
 	test("reads the bold lead of each paragraph in the failure section only", () => {
-		const body = "## How it works\n\n**Not this.** x\n\n## How it breaks in production\n\n**One.** a\n\n**Two.** b\n\n## Deploy\n\n**Nor this.**";
+		const body = "## How it works\n\n**Not this.** x\n\n## Common pitfalls\n\n**One.** a\n\n**Two.** b\n\n## Deploy\n\n**Nor this.**";
 		expect(failureModes(body)).toEqual(["One.", "Two."]);
 	});
 });

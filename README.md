@@ -1,6 +1,6 @@
 # Cloudflare Patterns
 
-Open-source architecture patterns for Cloudflare. Each pattern is a diagram, a Worker you can deploy, and the ways it breaks in production.
+Open-source architecture patterns for Cloudflare. Each pattern is a diagram, a Worker you can deploy, and its common pitfalls in production.
 
 | Pattern | Services |
 | --- | --- |
@@ -12,6 +12,7 @@ Open-source architecture patterns for Cloudflare. Each pattern is a diagram, a W
 | [Cloudflare Pipelines and Analytics Engine for event analytics](patterns/cloudflare-pipelines-analytics-engine) | Workers, Pipelines, R2, Workers Analytics Engine |
 | [Cloudflare WebSockets with Durable Objects and hibernation](patterns/cloudflare-websockets-durable-objects) | Workers, Durable Objects |
 | [Cloudflare Workflows example: a multi-day onboarding email sequence](patterns/cloudflare-workflows-email-sequence) | Workers, Workflows, D1 |
+| [Code Mode MCP server with Cloudflare Dynamic Workers](patterns/cloudflare-workers-code-mode) | Workers, Dynamic Workers |
 | [Custom domains for your SaaS with Cloudflare for SaaS and Workers](patterns/cloudflare-for-saas-custom-domains) | Workers, D1 |
 | [Forecast metrics with Clairic on Cloudflare Workers AI](patterns/cloudflare-workers-ai-clairic) | Workers, Cron Triggers, D1, AI Gateway, Workers AI |
 | [Human approval steps with Cloudflare Workflows waitForEvent](patterns/cloudflare-workflows-human-approval) | Workers, Workflows |

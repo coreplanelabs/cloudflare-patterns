@@ -55,13 +55,13 @@ Every outbound call sends an `idempotency-key` built from the instance id and th
 
 Every engine call from the Worker (`create()`, `get()`, `status()`, `sendEvent()`) races a 10 second timeout. A timeout means "unknown", not "failed". You get a `503` telling you to check the status before you retry. A finished instance answers `409`.
 
-## How it breaks in production
+## Common pitfalls
 
-**Renamed steps ran their side effects again.** Workflows match saved results by step name, and a waiting instance resumes on whatever code is deployed now. We changed step names in a deploy, and parked instances replayed differently: the renamed steps looked new and ran again. Keep step names stable while old instances can still be waiting. If the sequence has to change, put a version in the names or let the old ones finish.
+**Renaming steps reruns their side effects.** Workflows match saved results by step name, and a waiting instance resumes on whatever code is deployed now. Rename a step and parked instances see it as new, so it runs again. Keep step names stable while old instances can still be waiting, and if the sequence has to change, put a version in the names or let the old ones finish.
 
-**A loop hit the step limit.** Every pass of a loop adds steps. A long-lived instance that looped without a bound hit the default step cap and died. Bound your loops, as the three reminders are here. If an instance really must loop for days, raise `limits.steps` in `wrangler.jsonc` and end it well before the cap.
+**Loops eat into the step limit.** Every pass of a loop adds steps, and a long-lived instance that loops without a bound eventually hits the default cap and dies. Bound your loops, the way the three reminders are bounded here. If an instance really has to loop for days, raise `limits.steps` in `wrangler.jsonc` and end it well before the cap.
 
-**Engine calls hung for tens of seconds.** When the Workflows engine was degraded, `get()`, `create()` and `sendEvent()` stalled, and everything waiting on them stalled too. Each call now has a 10 second timeout. A timed-out `sendEvent()` may still have landed, so the approver is told to check the status, not that their decision was lost.
+**Engine calls can hang for tens of seconds.** When the Workflows engine is degraded, `get()`, `create()` and `sendEvent()` stall, and everything waiting on them stalls too. Each call here has a 10 second timeout. A timed-out `sendEvent()` may still have landed, so the approver is told to check the status rather than that their decision was lost.
 
 ## Deploy
 

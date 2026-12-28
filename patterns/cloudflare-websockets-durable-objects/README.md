@@ -36,17 +36,17 @@ The object can be evicted at any moment, so nothing lives in class fields:
 - The last 50 messages live in SQLite (`ctx.storage.sql`), and new connections get them as history.
 - `ctx.setWebSocketAutoResponse()` answers `ping` with `pong` without waking the object. Keep-alives are free.
 
-## How it breaks in production
+## Common pitfalls
 
-**One room is one thread.** A Durable Object handles one event at a time. A room with thousands of chatty clients hits the ceiling of a single object, and more servers won't help. Shard hot rooms, or fan the broadcast out through a tree of objects.
+**A room is one thread.** A Durable Object handles one event at a time, so a room with thousands of chatty clients hits the limit of a single object, and adding servers won't help. Shard hot rooms, or fan the broadcast out through a tree of objects.
 
-**Class fields vanish on hibernation.** You keep users in a `Map` on the class. It works in testing. In production the object is evicted and the map is empty. Put per-connection data in the attachment and shared data in storage.
+**Class fields are wiped on hibernation.** Keeping users in a `Map` on the class works in testing. In production the object gets evicted and the map comes back empty. Put per-connection data in the attachment and shared data in storage.
 
-**Every deploy disconnects every client.** A new version restarts the objects and closes their sockets. If every client reconnects at once, you get a spike after each deploy. Reconnect with jittered backoff on the client.
+**Every deploy disconnects every client.** A new version restarts the objects and closes their sockets, and if every client reconnects at once you get a spike after each deploy. Reconnect with jittered backoff on the client.
 
-**Broadcast cost grows with the square of the room.** 1,000 clients each sending one message means a million frames out. Throttle, batch updates into ticks, or send diffs.
+**Broadcast cost grows with the square of the room.** If 1,000 clients each send one message, that's a million frames out. Throttle, batch updates into ticks, or send diffs.
 
-**Memory is shared and capped.** Objects in the same isolate share 128 MB. Load full history into memory, or buffer large payloads for many sockets, and the object runs out of memory and restarts. Which also disconnects everyone.
+**Memory is shared and capped.** Objects in the same isolate share 128 MB. Load the full history into memory, or buffer large payloads for many sockets, and the object runs out of memory and restarts, which disconnects everyone too.
 
 ## Deploy
 
