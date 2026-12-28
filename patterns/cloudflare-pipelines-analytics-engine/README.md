@@ -26,7 +26,7 @@ diagram:
 
 ## When to use it
 
-You want product analytics: every click stored, and a dashboard that loads in under a second. One store can't do both. So every event goes to an Iceberg table on R2 through Pipelines, and a weighted sample goes to Workers Analytics Engine for the charts.
+You want product analytics: every click stored, and a dashboard that loads in under a second, and no single store does both. So every event goes to an Iceberg table on R2 through Pipelines, and a weighted sample goes to Workers Analytics Engine for the charts.
 
 The same shape fits audit trails, API usage and webhook logs, and anything where you want the raw rows in open tables that Spark, DuckDB or Snowflake can read later.
 

@@ -1,0 +1,12 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cloudflare-workers-api-gateway",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"services": [
+		{ "binding": "USERS", "service": "cloudflare-workers-api-gateway-users" },
+		{ "binding": "ORDERS", "service": "cloudflare-workers-api-gateway-orders" },
+		{ "binding": "BILLING", "service": "cloudflare-workers-api-gateway-billing" },
+		{ "binding": "SEARCH", "service": "cloudflare-workers-api-gateway-search" }
+	]
+}

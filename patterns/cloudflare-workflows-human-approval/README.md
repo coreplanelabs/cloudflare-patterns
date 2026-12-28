@@ -30,7 +30,7 @@ Your support team can issue refunds, and anything over £200 needs finance to si
 
 Use this when a change needs a person's yes first: big refunds, production deploys, access requests, an agent's proposed action. The answer can take minutes or days, and you want a record of who decided.
 
-Don't use it when the decision always comes back within the same request. A form is simpler. If the approval is one step inside a bigger stateful thing, like a chat thread, keep the state in a [Durable Object](/patterns/cloudflare-durable-objects-rpc) and send the events from there.
+Don't use it when the decision always comes back within the same request, because a form is simpler. If the approval is one step inside a bigger stateful thing, like a chat thread, keep the state in a [Durable Object](/patterns/cloudflare-durable-objects-rpc) and send the events from there.
 
 ## How it works
 
@@ -38,7 +38,7 @@ Don't use it when the decision always comes back within the same request. A form
 
 1. `prepare` builds the summary and the approver's link.
 2. `notify` posts it to `NOTIFY_URL`, a Slack or email webhook.
-3. `wait-0` parks on `step.waitForEvent("wait-0", { type: "decision", timeout: "8 hours" })`. A waiting instance costs nothing.
+3. `wait-0` parks on `step.waitForEvent("wait-0", { type: "decision", timeout: "8 hours" })`, which costs nothing while it waits.
 4. On timeout, `remind-1` nudges and `wait-1` waits again. Three reminders, then `expire` posts that the request lapsed and the instance ends.
 5. Rejected: the instance ends and records who said no. Approved: `apply` posts the change to `APPLY_URL`.
 
@@ -51,9 +51,9 @@ await instance.sendEvent({ type: "decision", payload: decision });
 
 `GET /requests/<id>` returns `instance.status()`.
 
-Every outbound call sends an `idempotency-key` built from the instance id and the step, so a retried step doesn't notify or refund twice. A `4xx` other than `429` throws `NonRetryableError`. Retrying won't fix it.
+Every outbound call sends an `idempotency-key` built from the instance id and the step, so a retried step doesn't notify or refund twice. A `4xx` other than `429` throws `NonRetryableError`, because retrying won't fix it.
 
-Every engine call from the Worker (`create()`, `get()`, `status()`, `sendEvent()`) races a 10 second timeout. A timeout means "unknown", not "failed". You get a `503` telling you to check the status before you retry. A finished instance answers `409`.
+Every engine call from the Worker (`create()`, `get()`, `status()`, `sendEvent()`) races a 10 second timeout. A timeout means "unknown", not "failed". You get a `503` telling you to check the status before you retry, and a finished instance answers `409`.
 
 ## Common pitfalls
 

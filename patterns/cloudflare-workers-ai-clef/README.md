@@ -25,7 +25,7 @@ diagram:
 
 Your helpdesk gets 2,000 tickets a day, and someone spends the first hour of every shift deciding which ones are on fire. You want each ticket sorted into escalate, queue or dismiss the moment it arrives, with a number that says how sure the sort is.
 
-Clef is built for this. It doesn't write text. You give it a state and a typed question, and it returns a choice, a probability for every option and a confidence, in tens of milliseconds. There is no prose to parse and no JSON to repair.
+Clef is built for this, and it doesn't write text: you give it a state and a typed question, and it returns a choice, a probability for every option and a confidence, in tens of milliseconds. There is no prose to parse and no JSON to repair.
 
 Use it when the answer is one of a fixed set: route, label, yes or no, a score on a rubric. If you need a summary or a reply, you need a text model. If the right answer is often "none of these", read the second failure below first.
 

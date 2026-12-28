@@ -30,7 +30,7 @@ Use this when the caller doesn't need the result in the response: webhooks, emai
 
 ## How it works
 
-`POST /jobs` validates the body, calls `env.JOBS.send(job)` and returns `202` with the job id. The caller is done.
+`POST /jobs` validates the body, calls `env.JOBS.send(job)` and returns `202` with the job id, and the caller is done.
 
 The same Worker consumes the `jobs` queue in batches of up to 10. Each message gets its own verdict:
 

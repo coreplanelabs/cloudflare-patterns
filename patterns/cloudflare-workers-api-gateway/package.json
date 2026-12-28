@@ -1,0 +1,13 @@
+{
+	"name": "cloudflare-workers-api-gateway",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "wrangler dev -c wrangler.jsonc -c users/wrangler.jsonc -c orders/wrangler.jsonc -c billing/wrangler.jsonc -c search/wrangler.jsonc",
+		"deploy": "wrangler deploy -c users/wrangler.jsonc && wrangler deploy -c orders/wrangler.jsonc && wrangler deploy -c billing/wrangler.jsonc && wrangler deploy -c search/wrangler.jsonc && wrangler deploy"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20261223.1",
+		"wrangler": "^4.177.0"
+	}
+}
