@@ -5,7 +5,7 @@ A pattern is one folder under `patterns/`. When your pull request is merged, it 
 ## What makes a good pattern
 
 - **It solves one problem.** "Fan out webhooks with retries" is a pattern. "A SaaS backend" is an app.
-- **It deploys.** `npx wrangler deploy` works from a clean checkout with no manual setup beyond what the README lists.
+- **It deploys.** `npx cf deploy` works from a clean checkout with no manual setup beyond what the README lists.
 - **It lists its common pitfalls.** The "Common pitfalls" section is the reason people read these pages. Write down the problems you have hit or tested, in the present tense: what goes wrong, how you notice, what to do. Write them as facts about the platform, not stories about your team ("exit code 137 means out of memory", not "we saw 137 every day"). Leave out the ones you have only imagined.
 - **It is small.** One `src/index.ts` is ideal. If it needs more than a few hundred lines, it is probably two patterns.
 
@@ -21,7 +21,7 @@ bun run dev
 
 `bun run new` copies the template into `patterns/cloudflare-my-pattern`. Then:
 
-1. Write the Worker in `src/index.ts` and its bindings in `wrangler.jsonc`.
+1. Write the Worker in `src/index.ts` and its bindings in `cloudflare.config.ts`.
 2. Fill in the README: the frontmatter, the diagram and the four sections.
 3. Open `http://localhost:4321/patterns/cloudflare-my-pattern` to see the page.
 4. Run `bun run check`. CI runs the same command on your pull request.
@@ -67,7 +67,7 @@ If a label contains a comma, quote it: `label: "insert, check"`.
 
 ## The code
 
-- `wrangler.jsonc` must not contain an `account_id` or resource ids. Wrangler creates KV namespaces, D1 databases, R2 buckets and queues on the first deploy.
+- `cloudflare.config.ts` must not contain an `accountId` or resource ids. `cf deploy` creates the resources a binding names when they don't exist yet.
 - Put placeholder URLs (`https://example.com/...`) in `vars`, never real endpoints or secrets.
 - Handle errors the way you would in production. The code is the example people will copy.
 - Keep comments out of the code and put the explanation in the README.

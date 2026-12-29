@@ -57,11 +57,11 @@ When the Durable Object restarts, the container can keep running but its inactiv
 
 ## Deploy
 
-Docker must be running: Wrangler builds the image and pushes it to Cloudflare's registry.
+Docker must be running: `cf deploy` builds the image and pushes it to Cloudflare's registry.
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 ```
 
 The first deploy takes a few minutes. The first request to a new name waits for its container to start.

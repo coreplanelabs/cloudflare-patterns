@@ -93,30 +93,37 @@ ctx.waitUntil(lake.flush().catch((error) => console.error("lake send failed", { 
 
 ```sh
 npm install
-npx wrangler r2 bucket create events-lake
-npx wrangler r2 bucket catalog enable events-lake
-npx wrangler r2 bucket catalog compaction enable events-lake --target-size 128 --token "$CATALOG_TOKEN"
-npx wrangler r2 bucket catalog snapshot-expiration enable events-lake --older-than-days 7 --retain-last 1 --token "$CATALOG_TOKEN"
-npx wrangler r2 bucket catalog get events-lake
+npx cf r2 buckets create --name events-lake
+npx cf basin-catalog enable events-lake
+npx cf basin-catalog credentials create events-lake --token "$CATALOG_TOKEN"
+npx cf basin-catalog maintenance-configs update events-lake \
+  --compaction-state enabled --compaction-target-size-mb 128 \
+  --snapshot-expiration-state enabled --snapshot-expiration-max-snapshot-age 7d \
+  --snapshot-expiration-min-snapshots-to-keep 1
+npx cf basin-catalog get events-lake
 ```
 
-Create the stream from `schema.json`, the sink and the pipeline:
+Create the stream from `schema.json`, the sink and the pipeline. `ACCOUNT_ID` is your account id:
 
 ```sh
-npx wrangler pipelines streams create lake_events_stream --schema-file schema.json --http-enabled=false
-npx wrangler pipelines sinks create lake_events_sink --type r2-data-catalog \
-  --bucket events-lake --namespace lake --table events \
-  --catalog-token "$CATALOG_TOKEN" --compression zstd --roll-interval 60
-npx wrangler pipelines create lake_events \
+npx cf pipelines streams create --name lake_events_stream \
+  --http-enabled=false --http-authentication=false --worker-binding-enabled \
+  --schema-fields "$(node -p 'JSON.stringify(require("./schema.json").fields)')"
+npx cf pipelines sinks create --name lake_events_sink --type r2_data_catalog \
+  --sink-config-account-id "$ACCOUNT_ID" --sink-config-bucket events-lake \
+  --sink-config-namespace lake --sink-config-table-name events \
+  --sink-config-token "$CATALOG_TOKEN" --sink-config-rolling-policy-interval-seconds 60 \
+  --format-type parquet --format-compression zstd
+npx cf pipelines create --name lake_events \
   --sql "INSERT INTO lake_events_sink SELECT * FROM lake_events_stream"
 ```
 
-In `wrangler.jsonc`, set `pipelines[0].stream` to the id from `npx wrangler pipelines streams list`, and `ACCOUNT_ID` to your account id. `R2_SQL_TOKEN` needs R2 SQL Read, R2 Data Catalog Read and R2 Storage Read. `INGEST_TOKEN` is any long random string.
+In `cloudflare.config.ts`, set the `streamId` of the `EVENTS` binding to the id from `npx cf pipelines streams list`, and `ACCOUNT_ID` to your account id. `R2_SQL_TOKEN` needs R2 SQL Read, R2 Data Catalog Read and R2 Storage Read. `INGEST_TOKEN` is any long random string.
 
 ```sh
-npx wrangler secret put INGEST_TOKEN
-npx wrangler secret put R2_SQL_TOKEN
-npx wrangler deploy
+npx cf deploy
+echo "$INGEST_TOKEN" | npx cf workers secrets update INGEST_TOKEN --worker cloudflare-r2-data-lake --type secret_text
+echo "$R2_SQL_TOKEN" | npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-r2-data-lake --type secret_text
 ```
 
 Send events:
@@ -132,13 +139,13 @@ curl -X POST "$URL/events" -H "authorization: Bearer $INGEST_TOKEN" -d '[
 After a couple of minutes, query them with R2 SQL:
 
 ```sh
-export WRANGLER_BASIN_SQL_AUTH_TOKEN=$R2_SQL_TOKEN
-npx wrangler r2 sql query "<ACCOUNT_ID>_events-lake" \
-  "SELECT type, tenantId, count(*) AS events FROM lake.events WHERE __ingest_ts >= NOW() - INTERVAL '1' HOUR GROUP BY type, tenantId"
+curl -X POST "https://api.sql.cloudflarestorage.com/api/v1/accounts/$ACCOUNT_ID/r2-sql/query/events-lake" \
+  -H "authorization: Bearer $R2_SQL_TOKEN" -H "content-type: application/json" \
+  -d "{\"query\":\"SELECT type, tenantId, count(*) AS events FROM lake.events WHERE __ingest_ts >= NOW() - INTERVAL '1' HOUR GROUP BY type, tenantId\"}"
 curl "$URL/freshness" -H "authorization: Bearer $INGEST_TOKEN"
 ```
 
-Read the same table from DuckDB 1.4 or later. Put the catalog URI and warehouse from `npx wrangler r2 bucket catalog get events-lake` and a read-only token into `scripts/query.sql`, then:
+Read the same table from DuckDB 1.4 or later. Put the catalog URI and warehouse from `npx cf basin-catalog get events-lake` and a read-only token into `scripts/query.sql`, then:
 
 ```sh
 duckdb < scripts/query.sql

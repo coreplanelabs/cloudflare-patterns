@@ -35,11 +35,11 @@ The host Worker exports two things:
 - `Ledger`, a Durable Object per account with one SQLite table of entries. `post(key, amount)` is idempotent by key and refuses to go below zero. `balance()` and `entries(after, limit)` read.
 - `LedgerService`, a `WorkerEntrypoint` with `balance(account)` and `charge(account, key, cents)`. The narrow API.
 
-The consumer binds the same host twice, in `consumer/wrangler.jsonc`:
+The consumer binds the same host twice, in `vite.config.ts`:
 
-```jsonc
-"durable_objects": { "bindings": [{ "name": "LEDGERS", "class_name": "Ledger", "script_name": "cloudflare-durable-objects-rpc" }] },
-"services": [{ "binding": "LEDGER", "service": "cloudflare-durable-objects-rpc", "entrypoint": "LedgerService" }]
+```ts
+LEDGER: bindings.worker({ worker: HOST, exportName: "LedgerService" }),
+LEDGERS: bindings.durableObject({ worker: HOST, exportName: "Ledger" }),
 ```
 
 `env.LEDGER.charge()` goes through the entrypoint. `env.LEDGERS.getByName(account).post()` goes straight to the object.
@@ -71,8 +71,9 @@ Deploy the host first, then the consumer. `npm run deploy` does both in that ord
 
 ```sh
 npm install
-npx wrangler deploy
-npx wrangler deploy -c consumer/wrangler.jsonc
+npx cf build
+npx cf deploy --prebuilt
+npx cf deploy --prebuilt --worker cloudflare-durable-objects-rpc-consumer
 ```
 
 ```sh

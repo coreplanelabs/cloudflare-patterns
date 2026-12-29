@@ -1,8 +1,0 @@
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "cloudflare-kv-cache",
-	"main": "src/index.ts",
-	"compatibility_date": "2026-12-01",
-	"d1_databases": [{ "binding": "DB", "database_name": "products", "migrations_dir": "migrations" }],
-	"kv_namespaces": [{ "binding": "CACHE" }]
-}

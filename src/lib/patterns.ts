@@ -40,9 +40,14 @@ function walk(dir: string): string[] {
 		});
 }
 
+export function deploysSeveralWorkers(slug: string): boolean {
+	const vite = join(process.cwd(), "patterns", slug, "vite.config.ts");
+	return existsSync(vite) && readFileSync(vite, "utf8").includes("auxiliaryWorkers");
+}
+
 export function patternFiles(slug: string): PatternFile[] {
 	const root = join(process.cwd(), "patterns", slug);
-	return [...["src", "migrations"].flatMap((dir) => (existsSync(join(root, dir)) ? walk(join(root, dir)) : [])), join(root, "wrangler.jsonc")]
+	return [...["src", "migrations"].flatMap((dir) => (existsSync(join(root, dir)) ? walk(join(root, dir)) : [])), join(root, "cloudflare.config.ts"), join(root, "vite.config.ts")]
 		.filter((path) => LANG[extname(path)])
 		.map((path) => ({ name: relative(root, path), lang: LANG[extname(path)], code: readFileSync(path, "utf8") }));
 }

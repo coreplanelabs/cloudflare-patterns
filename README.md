@@ -32,7 +32,7 @@ Open-source architecture patterns for Cloudflare. Each pattern is a diagram, a W
 npx degit coreplanelabs/cloudflare-patterns/patterns/cloudflare-queues-background-jobs my-app
 cd my-app
 npm install
-npx wrangler deploy
+npx cf deploy
 ```
 
 ## Add a pattern
@@ -49,11 +49,11 @@ bun run check
 ## Repository layout
 
 ```
-patterns/<name>/     one folder per pattern: README.md, wrangler.jsonc, src/
+patterns/<name>/     one folder per pattern: README.md, cloudflare.config.ts, src/
 src/                 the Astro site that renders patterns/ into pages
 scripts/             check-patterns, typecheck-patterns, new-pattern and its template
 ```
 
-The site is static and deploys to Workers with `bun run build && npx wrangler deploy`.
+The site is static and deploys to Workers with `bun run build && bun run --cwd worker deploy`.
 
 Maintained by [Polylane](https://polylane.com). Not affiliated with or endorsed by Cloudflare, Inc. MIT licensed.

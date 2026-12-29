@@ -65,7 +65,7 @@ The Worker trusts the answer only when it passes every check and its confidence 
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 curl -X POST https://cloudflare-workers-ai-clef.<your-subdomain>.workers.dev/triage \
   -H 'content-type: application/json' \
   -d '{"id":"t_1042","plan":"enterprise","subject":"Checkout is down","body":"Every payment has failed since 09:10 UTC."}'

@@ -62,7 +62,7 @@ Each service is a `WorkerEntrypoint`. `fetch()` serves its routes, and an RPC me
 
 The merge also checks every documented path against the route table. Any path the gateway wouldn't send to the service that documents it goes in `x-unrouted-paths` and a warning log.
 
-The services set `workers_dev: false` and `preview_urls: false`. The gateway is the only way in.
+The services set `workersDev: false` and `previewUrls: false`. The gateway is the only way in.
 
 ## Common pitfalls
 
@@ -84,11 +84,12 @@ The four services deploy first, then the gateway. `npm run deploy` does all five
 
 ```sh
 npm install
-npx wrangler deploy -c users/wrangler.jsonc
-npx wrangler deploy -c orders/wrangler.jsonc
-npx wrangler deploy -c billing/wrangler.jsonc
-npx wrangler deploy -c search/wrangler.jsonc
-npx wrangler deploy
+npx cf build
+npx cf deploy --prebuilt --worker cloudflare-workers-api-gateway-users
+npx cf deploy --prebuilt --worker cloudflare-workers-api-gateway-orders
+npx cf deploy --prebuilt --worker cloudflare-workers-api-gateway-billing
+npx cf deploy --prebuilt --worker cloudflare-workers-api-gateway-search
+npx cf deploy --prebuilt
 ```
 
 ```sh

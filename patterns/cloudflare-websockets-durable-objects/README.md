@@ -52,6 +52,6 @@ The object can be evicted at any moment, so nothing lives in class fields:
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 npx wscat -c "wss://cloudflare-websockets-durable-objects.<your-subdomain>.workers.dev/rooms/lobby?name=ada"
 ```

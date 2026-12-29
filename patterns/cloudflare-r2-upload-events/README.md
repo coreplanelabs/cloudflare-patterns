@@ -46,7 +46,7 @@ Thumbnails, virus scans and text extraction go in the consumer too, never in the
 
 **Events arrive out of order, and sometimes twice.** An overwrite can be processed before the original upload. Don't trust the event payload: read the object's current state with `head()`, and only let newer uploads win (`WHERE excluded.uploaded_at >= objects.uploaded_at`).
 
-**The notification rule isn't part of your config.** It lives outside `wrangler.jsonc` and is created with its own command, so it's easy to forget in a new environment, and then the index never fills. Put `wrangler r2 bucket notification create` in your deploy script.
+**The notification rule isn't part of your config.** It lives outside `cloudflare.config.ts` and is created with its own command, so it's easy to forget in a new environment, and then the index never fills. Put `cf r2 buckets event-notifications create` in your deploy script.
 
 **The object may be gone by the time you read it.** A file can be deleted between the event and the consumer run, and then `head()` returns `null`. Acknowledge the message. Retrying only walks it into the dead letter queue.
 
@@ -54,17 +54,18 @@ Thumbnails, virus scans and text extraction go in the consumer too, never in the
 
 ## Deploy
 
-Wrangler creates the bucket and the database on the first deploy. The last command connects the bucket to the queue.
+The first `cf deploy` creates the bucket and the database. `cf d1 list` prints the database's `uuid`. Pass it as `<DATABASE_ID>`. The last command connects the bucket to the queue, and takes the `queue_id` that `cf queues list` prints for `upload-events`.
 
 ```sh
 npm install
-npx wrangler queues create upload-events
-npx wrangler queues create upload-events-dead-letters
-npx wrangler deploy
-npx wrangler d1 migrations apply uploads-index --remote
-npx wrangler r2 bucket notification create uploads \
-  --event-types object-create object-delete \
-  --prefix incoming/ --queue upload-events
+npx cf queues create --queue-name upload-events
+npx cf queues create --queue-name upload-events-dead-letters
+npx cf deploy
+npx cf d1 list --name uploads-index
+npx cf d1 migrations apply <DATABASE_ID>
+npx cf queues list
+npx cf r2 buckets event-notifications create <QUEUE_ID> --bucket-name uploads \
+  --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload","DeleteObject","LifecycleDeletion"],"prefix":"incoming/"}]'
 curl -X PUT --data-binary @photo.jpg -H 'content-type: image/jpeg' \
   https://cloudflare-r2-upload-events.<your-subdomain>.workers.dev/uploads/incoming/photo.jpg
 ```

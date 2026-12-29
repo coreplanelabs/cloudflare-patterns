@@ -47,11 +47,11 @@ The bucket lives in memory and is written with `ctx.storage.put()` on every requ
 
 ## Deploy
 
-Set `ORIGIN_URL` in `wrangler.jsonc` to the API you want to protect. Then send 70 requests and watch the `429`s start.
+Set `ORIGIN_URL` in `cloudflare.config.ts` to the API you want to protect. Then send 70 requests and watch the `429`s start.
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 for i in $(seq 1 70); do curl -s -o /dev/null -w "%{http_code}\n" \
   https://cloudflare-workers-rate-limiting.<your-subdomain>.workers.dev/; done
 ```

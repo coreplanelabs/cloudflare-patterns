@@ -65,7 +65,7 @@ Requests under `/.well-known/acme-challenge/` and `/.well-known/pki-validation/`
 
 **A removed domain keeps serving for a few minutes.** `DELETE` clears the cache in the location that handled it and in that one isolate. Everywhere else keeps its `caches.default` entry for up to 5 minutes, plus up to 60 seconds in memory. That's the price of not hitting D1 on every request. If a tenant has to vanish instantly, lower the TTLs.
 
-**Deploy the code before the migration and every custom domain goes down.** The lookup query reads the hostnames table, so if the table isn't there yet, every customer host returns an error. Run `wrangler d1 migrations apply` before you deploy, every time.
+**Deploy the code before the migration and every custom domain goes down.** The lookup query reads the hostnames table, so if the table isn't there yet, every customer host returns an error. Run `cf d1 migrations apply` before you deploy, every time.
 
 ## Deploy
 
@@ -81,23 +81,22 @@ You need a zone on Cloudflare (`example.com` below) with Cloudflare for SaaS tur
    ```
 
 3. Create an API token with **Zone > SSL and Certificates > Edit** on that zone.
-4. Set `SAAS_ZONE_ID`, `CNAME_TARGET` and `APP_HOST` in `wrangler.jsonc`, and add the routes:
+4. Set `SAAS_ZONE_ID`, `CNAME_TARGET` and `APP_HOST` in `cloudflare.config.ts`, and add the routes to `worker`:
 
-   ```jsonc
-   "routes": [
-     { "pattern": "app.example.com", "custom_domain": true },
-     { "pattern": "*/*", "zone_name": "example.com" }
-   ]
+   ```ts
+   domains: ["app.example.com"],
+   triggers: [triggers.fetch({ pattern: "*/*", zone: "example.com" })],
    ```
 
-5. Deploy:
+5. Deploy. The first deploy creates the D1 database, so this one time the migration runs after it. `cf d1 list` prints the database's `uuid`. Pass it as `<DATABASE_ID>`.
 
    ```sh
    npm install
-   npx wrangler d1 migrations apply tenants --remote
-   npx wrangler secret put CLOUDFLARE_API_TOKEN
-   npx wrangler secret put ADMIN_TOKEN
-   npx wrangler deploy
+   npx cf deploy
+   npx cf d1 list --name tenants
+   npx cf d1 migrations apply <DATABASE_ID>
+   echo "$CLOUDFLARE_API_TOKEN" | npx cf workers secrets update CLOUDFLARE_API_TOKEN --worker cloudflare-for-saas-custom-domains --type secret_text
+   echo "$ADMIN_TOKEN" | npx cf workers secrets update ADMIN_TOKEN --worker cloudflare-for-saas-custom-domains --type secret_text
    ```
 
 Connect a domain for the seeded `acme` tenant, then add the CNAME it returns at the customer's DNS provider:

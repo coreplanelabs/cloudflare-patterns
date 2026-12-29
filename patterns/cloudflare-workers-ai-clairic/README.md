@@ -69,13 +69,14 @@ Act on the band, not the median. On our own production metrics, Clairic's median
 
 ## Deploy
 
-The demo loads 72 hours of a daily wave, so the first cron run has a forecast to make. The breach check starts on the run after.
+The demo loads 72 hours of a daily wave, so the first cron run has a forecast to make. The breach check starts on the run after. `cf d1 list` prints the database's `uuid`. Pass it as `<DATABASE_ID>`.
 
 ```sh
 npm install
-npx wrangler deploy
-npx wrangler d1 migrations apply metric-forecasts --remote
-npx wrangler secret put INGEST_TOKEN
+npx cf deploy
+npx cf d1 list --name metric-forecasts
+npx cf d1 migrations apply <DATABASE_ID>
+echo "$INGEST_TOKEN" | npx cf workers secrets update INGEST_TOKEN --worker cloudflare-workers-ai-clairic --type secret_text
 node -e 'const h=Math.floor(Date.now()/36e5)*36e5;console.log(JSON.stringify({metric:"signups",points:Array.from({length:72},(_,i)=>({hour:new Date(h-(72-i)*36e5).toISOString(),value:Math.round(150+100*Math.sin(i*Math.PI/12))}))}))' > points.json
 curl -X POST https://cloudflare-workers-ai-clairic.<your-subdomain>.workers.dev/observations \
   -H "authorization: Bearer $INGEST_TOKEN" -H 'content-type: application/json' -d @points.json

@@ -60,11 +60,11 @@ The `Dockerfile` is Python plus the `sandbox-shim` helper that `Files` needs. In
 
 ## Deploy
 
-Docker must be running: Wrangler builds the image and pushes it to Cloudflare's registry.
+Docker must be running: `cf deploy` builds the image and pushes it to Cloudflare's registry.
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 ```
 
 The first deploy takes a few minutes. The first run on a new name waits for its container to start.

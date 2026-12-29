@@ -1,11 +1,27 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { patternSchema } from "../src/lib/schema";
 
 const ROOT = join(import.meta.dir, "..", "patterns");
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const REQUIRED_FILES = ["README.md", "package.json", "wrangler.jsonc", "tsconfig.json", "src/index.ts"];
+const REQUIRED_FILES = ["README.md", "package.json", "cloudflare.config.ts", "vite.config.ts", "tsconfig.json", "src/index.ts"];
+const REQUIRED_DEV_DEPENDENCIES = ["cf", "vite", "@cloudflare/vite-plugin"];
 const REQUIRED_SECTIONS = ["## When to use it", "## How it works", "## Common pitfalls", "## Deploy"];
+
+// cf loads a `with { type: "cf-worker" }` import as the entrypoint's path, without running the Worker.
+// Bun ignores the attribute and would run it, so resolve those imports the way cf does. Bun doesn't pass
+// the attribute to plugins, so match on the entrypoint location instead: every pattern's Worker lives in
+// src/, and any other relative import, such as a helper or another Worker's definition, loads normally.
+Bun.plugin({
+	name: "cf-worker-entrypoint",
+	setup(build) {
+		build.onResolve({ filter: /^\.\/src\// }, ({ importer, path }) => {
+			if (!importer.endsWith("cloudflare.config.ts")) return;
+			return { namespace: "cf-worker", path: join(dirname(importer), path) };
+		});
+		build.onLoad({ filter: /.*/, namespace: "cf-worker" }, ({ path }) => ({ contents: `export default ${JSON.stringify(path)};`, loader: "js" }));
+	},
+});
 
 const problems: { file: string; message: string }[] = [];
 const report = (file: string, message: string) => problems.push({ file, message });
@@ -55,18 +71,25 @@ for (const slug of slugs) {
 	if (existsSync(join(dir, "package.json"))) {
 		const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
 		if (pkg.name !== slug) report(rel("package.json"), `"name" must be "${slug}"`);
-		if (!pkg.scripts?.deploy) report(rel("package.json"), 'add a "deploy" script that runs wrangler deploy');
-		if (!pkg.devDependencies?.wrangler) report(rel("package.json"), "add wrangler to devDependencies");
+		if (!pkg.scripts?.deploy) report(rel("package.json"), 'add a "deploy" script that runs cf deploy');
+		for (const name of REQUIRED_DEV_DEPENDENCIES) {
+			if (!pkg.devDependencies?.[name]) report(rel("package.json"), `add ${name} to devDependencies`);
+		}
 	}
 
-	if (existsSync(join(dir, "wrangler.jsonc"))) {
-		const config = (await import(join(dir, "wrangler.jsonc"))).default;
-		if (config.name !== slug) report(rel("wrangler.jsonc"), `"name" must be "${slug}"`);
-		if (config.main !== "src/index.ts") report(rel("wrangler.jsonc"), '"main" must be "src/index.ts"');
-		if (!config.compatibility_date) report(rel("wrangler.jsonc"), "set a compatibility_date");
-		if (config.account_id) report(rel("wrangler.jsonc"), "remove account_id so anyone can deploy the pattern");
-		const ids = JSON.stringify(config).match(/"(database_id|id)":\s*"[0-9a-f-]{20,}"/g);
-		if (ids) report(rel("wrangler.jsonc"), `remove resource ids (${ids.join(", ")}); Wrangler creates the resources on deploy`);
+	for (const file of ["wrangler.jsonc", "wrangler.json", "wrangler.toml"]) {
+		if (existsSync(join(dir, file))) report(rel(file), "move this config to cloudflare.config.ts; patterns deploy with cf, and the Deploy to Cloudflare button falls back to Wrangler when it finds this file");
+	}
+
+	if (existsSync(join(dir, "cloudflare.config.ts"))) {
+		const config = (await import(join(dir, "cloudflare.config.ts"))).default;
+		const worker = config.worker ?? {};
+		if (worker.name !== slug) report(rel("cloudflare.config.ts"), `worker.name must be "${slug}"`);
+		if (worker.entrypoint?.default !== join(dir, "src/index.ts")) report(rel("cloudflare.config.ts"), 'worker.entrypoint must be src/index.ts, imported with { type: "cf-worker" }');
+		if (!worker.compatibilityDate) report(rel("cloudflare.config.ts"), "set worker.compatibilityDate");
+		if (config.accountId) report(rel("cloudflare.config.ts"), "remove accountId so anyone can deploy the pattern");
+		const ids = JSON.stringify(worker).match(/"(id|\w+Id)":"[0-9a-f-]{20,}"/g);
+		if (ids) report(rel("cloudflare.config.ts"), `remove resource ids (${ids.join(", ")}); cf deploy creates the resources`);
 	}
 }
 

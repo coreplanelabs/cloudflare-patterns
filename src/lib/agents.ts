@@ -50,6 +50,6 @@ export function patternPrompt(pattern: { slug: string; title: string; url: strin
 	return `Build this into the project with the Cloudflare pattern "${pattern.title}": ${pattern.url}
 
 1. Read the whole pattern first. Call get_pattern with the slug "${pattern.slug}" on the ${MCP_NAME} MCP server (${pattern.mcpUrl}, Streamable HTTP, no credentials). If you can't connect, read ${pattern.url} instead.
-2. Start from the pattern's code and wrangler config. Adapt the names and bindings to this project, and keep its retries, limits and error handling.
+2. Start from the pattern's code and \`cloudflare.config.ts\`. Adapt the names and bindings to this project, and keep its retries, limits and error handling.
 3. Go through "Common pitfalls" and tell me which ones apply here and how the code handles each one.`;
 }

@@ -54,13 +54,13 @@ The client in `src/r2-sql.ts` posts to `https://api.sql.cloudflarestorage.com/ap
 
 You need an R2 bucket with R2 Data Catalog and a table with at least `timestamp` and `type`. The [Pipelines and Analytics Engine pattern](/patterns/cloudflare-pipelines-analytics-engine) creates `analytics.events` in `events-lake`.
 
-Set `ACCOUNT_ID`, `LAKE_BUCKET` and `LAKE_TABLE` in `wrangler.jsonc`. `R2_SQL_TOKEN` needs R2 SQL Read, R2 Data Catalog Read and R2 Storage Read. `API_TOKEN` is any long random string your callers send.
+Set `ACCOUNT_ID`, `LAKE_BUCKET` and `LAKE_TABLE` in `cloudflare.config.ts`. `R2_SQL_TOKEN` needs R2 SQL Read, R2 Data Catalog Read and R2 Storage Read. `API_TOKEN` is any long random string your callers send.
 
 ```sh
 npm install
-npx wrangler secret put R2_SQL_TOKEN
-npx wrangler secret put API_TOKEN
-npx wrangler deploy
+npx cf deploy
+echo "$R2_SQL_TOKEN" | npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-r2-sql --type secret_text
+echo "$API_TOKEN" | npx cf workers secrets update API_TOKEN --worker cloudflare-r2-sql --type secret_text
 ```
 
 ```sh

@@ -38,7 +38,7 @@ The same Worker consumes the `jobs` queue in batches of up to 10. Each message g
 - **429 or 5xx**: `message.retry({ delaySeconds })` with exponential backoff: 10s, 20s, 40s, capped at 10 minutes. The target is busy or down, so later might work.
 - **Any other 4xx**: log it and `message.ack()`. The target said no, and it will say no again.
 
-After 5 failed attempts (`max_retries`), Queues moves the message to `jobs-dead-letters`. `max_concurrency: 5` caps how many consumers hit the target at once.
+After 5 failed attempts (`maxRetries`), Queues moves the message to `jobs-dead-letters`. `maxConcurrency: 5` caps how many consumers hit the target at once.
 
 ## Common pitfalls
 
@@ -50,15 +50,15 @@ After 5 failed attempts (`max_retries`), Queues moves the message to `jobs-dead-
 
 **Nobody notices the dead letter queue filling up.** Nothing consumes `jobs-dead-letters`, and messages there expire after the retention period. Alert when its backlog is above zero, and keep a replay script ready.
 
-**A recovering target gets flooded.** Queues adds consumers as the backlog grows, so after an outage the whole backlog hits the target at once, often knocking it over again. Set `max_concurrency`.
+**A recovering target gets flooded.** Queues adds consumers as the backlog grows, so after an outage the whole backlog hits the target at once, often knocking it over again. Set `maxConcurrency`.
 
 ## Deploy
 
-Set `WEBHOOK_URL` in `wrangler.jsonc` first. Wrangler creates both queues on the first deploy.
+Set `WEBHOOK_URL` in `cloudflare.config.ts` first. The first `cf deploy` creates both queues.
 
 ```sh
 npm install
-npx wrangler deploy
+npx cf deploy
 curl -X POST https://cloudflare-queues-background-jobs.<your-subdomain>.workers.dev/jobs \
   -H 'content-type: application/json' \
   -d '{"event":"user.signed_up","data":{"id":"u_123"}}'

@@ -30,7 +30,7 @@ const fill = (dir: string) => {
 fill(target);
 
 console.log(`Created patterns/${slug}. Next:
-  1. Write the Worker in patterns/${slug}/src/index.ts and its bindings in wrangler.jsonc
+  1. Write the Worker in patterns/${slug}/src/index.ts and its bindings in \`cloudflare.config.ts\`
   2. Fill in the frontmatter, diagram and sections in patterns/${slug}/README.md
   3. bun install && bun run dev, then open http://localhost:4321/patterns/${slug}
   4. bun run check`);

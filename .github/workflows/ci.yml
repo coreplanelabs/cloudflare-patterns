@@ -19,6 +19,8 @@ jobs:
         run: bun run check:patterns
       - name: Typecheck patterns
         run: bun run typecheck
+      - name: Build every pattern with cf
+        run: bun run build:patterns
       - name: Test
         run: bun test
       - name: Check site

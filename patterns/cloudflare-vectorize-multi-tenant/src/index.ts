@@ -80,7 +80,7 @@ async function ask(env: Env, tenantId: string, body: unknown): Promise<Response>
 
 export default {
 	async fetch(request, env): Promise<Response> {
-		if (request.headers.get("authorization") !== `Bearer ${env.API_SECRET}`) {
+		if (!env.API_SECRET || request.headers.get("authorization") !== `Bearer ${env.API_SECRET}`) {
 			return Response.json({ error: "Unauthorized." }, { status: 401 });
 		}
 		const match = new URL(request.url).pathname.match(/^\/v1\/tenants\/([A-Za-z0-9_-]{1,64})\/(documents|ask)$/);
