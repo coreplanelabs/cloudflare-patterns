@@ -90,7 +90,7 @@ npx cf deploy
 For your own API, set the variables in `cloudflare.config.ts` and the token as a secret:
 
 ```sh
-npx cf workers secrets update API_TOKEN --worker cloudflare-workers-code-mode --type secret_text
+echo "$API_TOKEN" | npx cf workers secrets update API_TOKEN --worker cloudflare-workers-code-mode --type secret_text
 ```
 
 ```sh

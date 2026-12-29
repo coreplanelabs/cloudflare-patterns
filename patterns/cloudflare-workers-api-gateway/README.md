@@ -84,11 +84,12 @@ The four services deploy first, then the gateway. `npm run deploy` does all five
 
 ```sh
 npm install
-npx cf deploy --worker cloudflare-workers-api-gateway-users
-npx cf deploy --worker cloudflare-workers-api-gateway-orders
-npx cf deploy --worker cloudflare-workers-api-gateway-billing
-npx cf deploy --worker cloudflare-workers-api-gateway-search
-npx cf deploy
+npx cf build
+npx cf deploy --prebuilt --worker cloudflare-workers-api-gateway-users
+npx cf deploy --prebuilt --worker cloudflare-workers-api-gateway-orders
+npx cf deploy --prebuilt --worker cloudflare-workers-api-gateway-billing
+npx cf deploy --prebuilt --worker cloudflare-workers-api-gateway-search
+npx cf deploy --prebuilt
 ```
 
 ```sh

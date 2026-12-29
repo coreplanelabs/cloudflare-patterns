@@ -21,6 +21,7 @@ class BadRequest extends Error {}
 const encoder = new TextEncoder();
 
 function authorised(request: Request, env: Env): boolean {
+	if (!env.INGEST_TOKEN) return false;
 	const sent = encoder.encode(request.headers.get("authorization") ?? "");
 	const expected = encoder.encode(`Bearer ${env.INGEST_TOKEN}`);
 	return sent.byteLength === expected.byteLength && crypto.subtle.timingSafeEqual(sent, expected);

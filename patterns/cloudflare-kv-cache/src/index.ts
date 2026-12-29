@@ -121,7 +121,7 @@ export default {
 		}
 
 		if (request.method === "PUT") {
-			if (request.headers.get("authorization") !== `Bearer ${env.ADMIN_TOKEN}`) {
+			if (!env.ADMIN_TOKEN || request.headers.get("authorization") !== `Bearer ${env.ADMIN_TOKEN}`) {
 				return Response.json({ error: "Unauthorized." }, { status: 401 });
 			}
 			const body = (await request.json().catch(() => null)) as { name?: unknown; priceCents?: unknown } | null;

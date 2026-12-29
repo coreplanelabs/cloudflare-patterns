@@ -95,8 +95,8 @@ You need a zone on Cloudflare (`example.com` below) with Cloudflare for SaaS tur
    npx cf deploy
    npx cf d1 list --name tenants
    npx cf d1 migrations apply <DATABASE_ID>
-   npx cf workers secrets update CLOUDFLARE_API_TOKEN --worker cloudflare-for-saas-custom-domains --type secret_text
-   npx cf workers secrets update ADMIN_TOKEN --worker cloudflare-for-saas-custom-domains --type secret_text
+   echo "$CLOUDFLARE_API_TOKEN" | npx cf workers secrets update CLOUDFLARE_API_TOKEN --worker cloudflare-for-saas-custom-domains --type secret_text
+   echo "$ADMIN_TOKEN" | npx cf workers secrets update ADMIN_TOKEN --worker cloudflare-for-saas-custom-domains --type secret_text
    ```
 
 Connect a domain for the seeded `acme` tenant, then add the CNAME it returns at the customer's DNS provider:

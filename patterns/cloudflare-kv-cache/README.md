@@ -63,7 +63,7 @@ npm install
 npx cf deploy
 npx cf d1 list --name products
 npx cf d1 migrations apply <DATABASE_ID>
-npx cf workers secrets update ADMIN_TOKEN --worker cloudflare-kv-cache --type secret_text
+echo "$ADMIN_TOKEN" | npx cf workers secrets update ADMIN_TOKEN --worker cloudflare-kv-cache --type secret_text
 curl -i https://<your-domain>/products/mug
 curl -X PUT https://<your-domain>/products/mug -H "authorization: Bearer $ADMIN_TOKEN" \
   -d '{"name":"Coffee mug","priceCents":1500}'

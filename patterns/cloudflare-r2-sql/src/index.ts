@@ -112,7 +112,7 @@ export default {
 	async fetch(request, env): Promise<Response> {
 		const sent = encoder.encode(request.headers.get("authorization") ?? "");
 		const expected = encoder.encode(`Bearer ${env.API_TOKEN}`);
-		if (sent.byteLength !== expected.byteLength || !crypto.subtle.timingSafeEqual(sent, expected)) {
+		if (!env.API_TOKEN || sent.byteLength !== expected.byteLength || !crypto.subtle.timingSafeEqual(sent, expected)) {
 			return Response.json({ error: "send the API token" }, { status: 401 });
 		}
 		const url = new URL(request.url);

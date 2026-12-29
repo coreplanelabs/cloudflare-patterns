@@ -7,7 +7,7 @@ import Diagram from "../../components/Diagram.astro";
 import Base from "../../layouts/Base.astro";
 import { patternPrompt } from "../../lib/agents";
 import { iconSvg } from "../../lib/icons";
-import { degitCommand, getPatterns, type PatternEntry, patternFiles } from "../../lib/patterns";
+import { degitCommand, deploysSeveralWorkers, getPatterns, type PatternEntry, patternFiles } from "../../lib/patterns";
 import { productName, SERVICES, serviceIcon } from "../../lib/services";
 import { deployUrl, editUrl, MCP_URL, patternSourceUrl, SITE_URL } from "../../lib/site";
 
@@ -86,9 +86,15 @@ const prompt = patternPrompt({ slug: entry.id, title, url: `${SITE_URL}/patterns
 
 			<aside class="side">
 				<div class="side-card">
-					<a class="button primary deploy" href={deployUrl(entry.id)}>
-						Deploy to Cloudflare
-					</a>
+					{
+						deploysSeveralWorkers(entry.id) ? (
+							<p class="deploy-note">This pattern deploys several Workers in order, which the Deploy to Cloudflare button can't do. Copy it and run <code>npm run deploy</code>.</p>
+						) : (
+							<a class="button primary deploy" href={deployUrl(entry.id)}>
+								Deploy to Cloudflare
+							</a>
+						)
+					}
 					<button type="button" class="button copy-prompt" data-prompt={prompt}>
 						<span class="copy-icon" set:html={iconSvg(Copy, 14, 1.75)} />
 						<span class="check-icon" hidden set:html={iconSvg(Check, 14, 1.75)} />
@@ -264,6 +270,12 @@ const prompt = patternPrompt({ slug: entry.id, title, url: `${SITE_URL}/patterns
 	}
 	.side-card .button {
 		justify-content: center;
+	}
+	.deploy-note {
+		margin: 0;
+		font-size: 14px;
+		line-height: 1.5;
+		color: var(--ink-2);
 	}
 	.copy-prompt {
 		font: inherit;

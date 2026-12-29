@@ -9,11 +9,13 @@ const REQUIRED_DEV_DEPENDENCIES = ["cf", "vite", "@cloudflare/vite-plugin"];
 const REQUIRED_SECTIONS = ["## When to use it", "## How it works", "## Common pitfalls", "## Deploy"];
 
 // cf loads a `with { type: "cf-worker" }` import as the entrypoint's path, without running the Worker.
-// Bun ignores the attribute and would run it, so resolve those imports the way cf does.
+// Bun ignores the attribute and would run it, so resolve those imports the way cf does. Bun doesn't pass
+// the attribute to plugins, so match on the entrypoint location instead: every pattern's Worker lives in
+// src/, and any other relative import, such as a helper or another Worker's definition, loads normally.
 Bun.plugin({
 	name: "cf-worker-entrypoint",
 	setup(build) {
-		build.onResolve({ filter: /^\.\.?\// }, ({ importer, path }) => {
+		build.onResolve({ filter: /^\.\/src\// }, ({ importer, path }) => {
 			if (!importer.endsWith("cloudflare.config.ts")) return;
 			return { namespace: "cf-worker", path: join(dirname(importer), path) };
 		});

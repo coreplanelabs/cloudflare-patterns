@@ -116,7 +116,7 @@ export default {
 			}
 
 			if (id && decide && request.method === "POST") {
-				if (request.headers.get("authorization") !== `Bearer ${env.APPROVER_TOKEN}`) {
+				if (!env.APPROVER_TOKEN || request.headers.get("authorization") !== `Bearer ${env.APPROVER_TOKEN}`) {
 					return Response.json({ error: "Unauthorized." }, { status: 401 });
 				}
 				const body = (await request.json().catch(() => null)) as Partial<Decision> | null;

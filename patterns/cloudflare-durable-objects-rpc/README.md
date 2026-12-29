@@ -71,8 +71,9 @@ Deploy the host first, then the consumer. `npm run deploy` does both in that ord
 
 ```sh
 npm install
-npx cf deploy
-npx cf deploy --worker cloudflare-durable-objects-rpc-consumer
+npx cf build
+npx cf deploy --prebuilt
+npx cf deploy --prebuilt --worker cloudflare-durable-objects-rpc-consumer
 ```
 
 ```sh

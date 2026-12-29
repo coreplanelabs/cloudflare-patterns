@@ -7,9 +7,10 @@
 		"dev": "astro dev",
 		"build": "astro build",
 		"preview": "astro build && bun run --cwd worker dev",
-		"check": "bun scripts/check-patterns.ts && bun run typecheck && bun test && astro check && astro build",
+		"check": "bun scripts/check-patterns.ts && bun run typecheck && bun run build:patterns && bun test && astro check && astro build",
 		"check:patterns": "bun scripts/check-patterns.ts",
 		"typecheck": "bun scripts/typecheck-patterns.ts",
+		"build:patterns": "bun scripts/build-patterns.ts",
 		"new": "bun scripts/new-pattern.ts"
 	},
 	"dependencies": {

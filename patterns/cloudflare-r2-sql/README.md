@@ -59,8 +59,8 @@ Set `ACCOUNT_ID`, `LAKE_BUCKET` and `LAKE_TABLE` in `cloudflare.config.ts`. `R2_
 ```sh
 npm install
 npx cf deploy
-npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-r2-sql --type secret_text
-npx cf workers secrets update API_TOKEN --worker cloudflare-r2-sql --type secret_text
+echo "$R2_SQL_TOKEN" | npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-r2-sql --type secret_text
+echo "$API_TOKEN" | npx cf workers secrets update API_TOKEN --worker cloudflare-r2-sql --type secret_text
 ```
 
 ```sh

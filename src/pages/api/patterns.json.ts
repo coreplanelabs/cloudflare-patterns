@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { degitCommand, getPatterns, patternFiles } from "../../lib/patterns";
+import { degitCommand, deploysSeveralWorkers, getPatterns, patternFiles } from "../../lib/patterns";
 import { productName } from "../../lib/services";
 import { deployUrl, patternSourceUrl, SITE_URL } from "../../lib/site";
 
@@ -13,7 +13,7 @@ export interface IndexedPattern {
 	added: string;
 	url: string;
 	sourceUrl: string;
-	deployUrl: string;
+	deployUrl: string | null;
 	degit: string;
 	diagram: unknown;
 	readme: string;
@@ -32,7 +32,7 @@ export const GET: APIRoute = async () => {
 		added: entry.data.added.toISOString().slice(0, 10),
 		url: `${SITE_URL}/patterns/${entry.id}`,
 		sourceUrl: patternSourceUrl(entry.id),
-		deployUrl: deployUrl(entry.id),
+		deployUrl: deploysSeveralWorkers(entry.id) ? null : deployUrl(entry.id),
 		degit: degitCommand(entry.id),
 		diagram: entry.data.diagram,
 		readme: entry.body ?? "",

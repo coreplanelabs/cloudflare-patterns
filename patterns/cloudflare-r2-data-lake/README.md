@@ -122,8 +122,8 @@ In `cloudflare.config.ts`, set the `streamId` of the `EVENTS` binding to the id 
 
 ```sh
 npx cf deploy
-npx cf workers secrets update INGEST_TOKEN --worker cloudflare-r2-data-lake --type secret_text
-npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-r2-data-lake --type secret_text
+echo "$INGEST_TOKEN" | npx cf workers secrets update INGEST_TOKEN --worker cloudflare-r2-data-lake --type secret_text
+echo "$R2_SQL_TOKEN" | npx cf workers secrets update R2_SQL_TOKEN --worker cloudflare-r2-data-lake --type secret_text
 ```
 
 Send events:

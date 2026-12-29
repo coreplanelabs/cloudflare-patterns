@@ -59,7 +59,7 @@ This example embeds each document whole. Split long documents into chunks of a f
 npm install
 npx cf vectorize create --name rag-docs --index-config-dimensions 768 --index-config-metric cosine
 npx cf deploy
-npx cf workers secrets update API_SECRET --worker cloudflare-vectorize-multi-tenant --type secret_text
+echo "$API_SECRET" | npx cf workers secrets update API_SECRET --worker cloudflare-vectorize-multi-tenant --type secret_text
 curl -X POST https://cloudflare-vectorize-multi-tenant.<your-subdomain>.workers.dev/v1/tenants/acme/documents \
   -H "authorization: Bearer $API_SECRET" \
   -d '{"documents":[{"id":"refunds","text":"Refunds are paid within 5 working days."}]}'
